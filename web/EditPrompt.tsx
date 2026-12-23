@@ -1,3 +1,5 @@
+import { modelName, modelProvider } from './i18n/labels.ts'
+import { tr } from './i18n/conversation.ts'
 import { useRef, useState } from 'react'
 import { Paperclip, Plus, X } from 'lucide-react'
 import { envelope, type Command } from '../src/protocol/envelope.ts'
@@ -74,7 +76,7 @@ export function EditPrompt({
     }
   }
   async function upload(files: File[]) {
-    if (refs.length + files.length > 24) return warn('一条消息最多 24 个附件')
+    if (refs.length + files.length > 24) return warn(tr('一条消息最多 24 个附件'))
     lock(true)
     warn('')
     try {
@@ -89,11 +91,11 @@ export function EditPrompt({
     }
   }
   return (
-    <Dialog title="编辑并重新运行" close={close}>
+    <Dialog title={tr('编辑并重新运行')} close={close}>
       <div className="dialog-body">
-        <p className="muted">从这条消息之前创建独立分支。原对话和成果会留在原任务里。</p>
+        <p className="muted">{tr('从这条消息之前创建独立分支。原对话和成果会留在原任务里。')}</p>
         <label className="field">
-          新的工作要求
+          {tr('新的工作要求')}
           <textarea
             autoFocus
             rows={5}
@@ -109,7 +111,7 @@ export function EditPrompt({
                 className="pill"
                 title={r.path ?? r.name}
                 key={r.id}
-                aria-label={'移除 ' + r.name}
+                aria-label={tr('移除 {0}', r.name)}
                 onClick={() => attach(refs.filter((i) => i.id !== r.id))}
               >
                 <Paperclip />
@@ -128,7 +130,7 @@ export function EditPrompt({
           hidden
           type="file"
           multiple
-          aria-label="重跑附件"
+          aria-label={tr('重跑附件')}
           ref={file}
           onChange={(e) => {
             void upload(Array.from(e.target.files ?? []))
@@ -138,19 +140,19 @@ export function EditPrompt({
         <div className="line">
           <button className="secondary" onClick={() => file.current?.click()} disabled={busy}>
             <Plus />
-            添加附件
+            {tr('添加附件')}
           </button>
           <span className="push" />
           <select
-            aria-label="重跑模型"
+            aria-label={tr('重跑模型')}
             className="rerun-model"
             value={model}
             onChange={(e) => choose(e.target.value)}
           >
-            {!model && <option value="">原模型不可用，请选择</option>}
+            {!model && <option value="">{tr('原模型不可用，请选择')}</option>}
             {home.models.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.provider} · {m.name}
+                {modelProvider(m)} · {modelName(m)}
               </option>
             ))}
           </select>
@@ -163,15 +165,15 @@ export function EditPrompt({
             disabled={!review && model === 'workbench'}
             onChange={(e) => setReview(e.target.checked)}
           />
-          独立复核原件（额外调用一次模型）
+          {tr('独立复核原件（额外调用一次模型）')}
         </label>
         {skill ? (
           <label className="toggle">
             <input type="checkbox" checked={useSkill} onChange={(e) => applySkill(e.target.checked)} />
-            使用技能「{skill.name}」
+            {tr('使用技能「{0}」', skill.name)}
           </label>
         ) : turn.skill ? (
-          <p className="muted">原技能版本不可用，这次将不使用它。</p>
+          <p className="muted">{tr('原技能版本不可用，这次将不使用它。')}</p>
         ) : null}
         {method ? (
           <label className="toggle">
@@ -180,10 +182,10 @@ export function EditPrompt({
               checked={useMethod}
               onChange={(e) => reuse(e.target.checked ? method.revision : undefined)}
             />
-            使用方法「{method.name}」第 {method.revision} 版
+            {tr('使用方法「{0}」第 {1} 版', method.name, method.revision)}
           </label>
         ) : turn.method ? (
-          <p className="muted">原方法已停用或移除，这次将不使用它。</p>
+          <p className="muted">{tr('原方法已停用或移除，这次将不使用它。')}</p>
         ) : null}
         {error && (
           <p role="alert" className="error">
@@ -192,14 +194,14 @@ export function EditPrompt({
         )}
         <div className="actions">
           <button className="quiet" onClick={close}>
-            取消
+            {tr('取消')}
           </button>
           <button
             className="primary"
             disabled={busy || !model || (!text.trim() && !refs.length)}
             onClick={() => void submit()}
           >
-            在新分支运行
+            {tr('在新分支运行')}
           </button>
         </div>
       </div>

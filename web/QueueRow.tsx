@@ -1,3 +1,5 @@
+import { targetLabel } from './i18n/labels.ts'
+import { tr } from './i18n/conversation.ts'
 import { useState, useRef } from 'react'
 import {
   Check as CheckMark,
@@ -14,7 +16,6 @@ import {
 import type { Resource, Turn } from '../src/protocol/views.ts'
 import { client, message } from './state/session.ts'
 import { Requirement } from './Requirement.tsx'
-import { deliverables } from '../src/protocol/delivery.ts'
 import { useDesk } from './context.ts'
 import { IconButton } from './ui.tsx'
 import { read, save, scope } from './state/drafts.ts'
@@ -35,7 +36,7 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
   function edit(next?: Edit) {
     set(next)
     ref.current = next
-    if (!save(sessionStorage, id, next)) toast('当前修改只会保留到页面关闭')
+    if (!save(sessionStorage, id, next)) toast(tr('当前修改只会保留到页面关闭'))
   }
   async function start() {
     if (busy) return
@@ -76,7 +77,7 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
   }
   async function attach(list: File[]) {
     if (!draft || busy) return
-    if (list.length + draft.files.length > 24) return toast('一条消息最多添加 24 个文件')
+    if (list.length + draft.files.length > 24) return toast(tr('一条消息最多添加 24 个文件'))
     lock(true)
     try {
       for (const file of list) {
@@ -100,7 +101,7 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
             ref={file}
             hidden
             multiple
-            aria-label="追加队列附件"
+            aria-label={tr('追加队列附件')}
             onChange={(e) => {
               void attach(Array.from(e.target.files ?? []))
               e.target.value = ''
@@ -108,13 +109,13 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
           />
           <IconButton
             disabled={busy || conflict}
-            label="添加队列附件"
+            label={tr('添加队列附件')}
             onClick={() => file.current?.click()}
           >
             <Plus />
           </IconButton>
           <textarea
-            aria-label="编辑队列消息"
+            aria-label={tr('编辑队列消息')}
             value={draft.text}
             rows={2}
             autoFocus
@@ -132,13 +133,13 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
             }}
           />
           <IconButton
-            label="保存修改"
+            label={tr('保存修改')}
             disabled={busy || conflict || (!draft.text.trim() && !draft.files.length)}
             onClick={() => void done(false)}
           >
             <SendHorizontal />
           </IconButton>
-          <IconButton label="取消编辑" disabled={busy} onClick={() => void done(true)}>
+          <IconButton label={tr('取消编辑')} disabled={busy} onClick={() => void done(true)}>
             <X />
           </IconButton>
         </div>
@@ -148,7 +149,7 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
               key={f.id}
               disabled={busy}
               className="pill"
-              aria-label={'移除 ' + f.name}
+              aria-label={tr('移除 {0}', f.name)}
               onClick={() => edit({ ...draft, files: draft.files.filter((x) => x.id !== f.id) })}
             >
               <Paperclip />
@@ -160,8 +161,8 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
         <Requirement value={draft.required} onChange={(required) => edit({ ...draft, required })} />
         <small className={conflict ? 'error' : 'muted'}>
           {conflict
-            ? '其他设备已修改这条消息。请复制需要保留的内容，再取消编辑。'
-            : '编辑期间暂停这条消息的自动发送。'}
+            ? tr('其他设备已修改这条消息。请复制需要保留的内容，再取消编辑。')
+            : tr('编辑期间暂停这条消息的自动发送。')}
         </small>
       </div>
     )
@@ -169,22 +170,26 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
     <div className="queue-row">
       {turn.held ? <Pause /> : <Clock3 />}
       <span className="ellipsis" title={turn.text}>
-        {turn.held ? '已暂存 · 等你发送 · ' : item?.task.paused ? '暂停中 · ' : '下一轮发送 · '}
-        {turn.required && deliverables[turn.required].label + ' · '}
-        {turn.text || files[0]?.name || '文件'}
+        {turn.held
+          ? tr('已暂存 · 等你发送 · ')
+          : item?.task.paused
+            ? tr('暂停中 · ')
+            : tr('下一轮发送 · ')}
+        {turn.required && targetLabel(turn.required) + ' · '}
+        {turn.text || files[0]?.name || tr('文件')}
       </span>
       {!!files.length && (
-        <small title={files.map((f) => f.name).join('、')}>{files.length} 个附件</small>
+        <small title={files.map((f) => f.name).join(tr('、'))}>{tr('{0} 个附件', files.length)}</small>
       )}
       {owner && (
-        <IconButton label="运行记录" onClick={() => modal('trace', turn.id)}>
+        <IconButton label={tr('运行记录')} onClick={() => modal('trace', turn.id)}>
           <Activity />
         </IconButton>
       )}
       {canEdit && (
         <>
           <IconButton
-            label={turn.held ? '继续编辑' : '编辑队列消息'}
+            label={turn.held ? tr('继续编辑') : tr('编辑队列消息')}
             disabled={busy}
             onClick={() => void start()}
           >
@@ -192,7 +197,7 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
           </IconButton>
           {turn.held ? (
             <IconButton
-              label="结束编辑并保留原文"
+              label={tr('结束编辑并保留原文')}
               onClick={() =>
                 act({ kind: 'queue.hold', ...target, revision: turn.revision, held: false })
               }
@@ -203,14 +208,14 @@ export function QueueRow({ turn, files }: { turn: Turn; files: Resource[] }) {
             <>
               {!item?.task.active && (
                 <IconButton
-                  label="立即发送"
+                  label={tr('立即发送')}
                   onClick={() => act({ kind: 'queue.send', ...target, revision: turn.revision })}
                 >
                   <Play />
                 </IconButton>
               )}
               <IconButton
-                label="移出队列"
+                label={tr('移出队列')}
                 onClick={() => act({ kind: 'queue.remove', ...target, revision: turn.revision })}
               >
                 <X />

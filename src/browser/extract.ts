@@ -1,3 +1,4 @@
+/// <reference types="chrome" />
 export type Slice = { label: string; data: string; format: 'csv' | 'txt' }
 export type Capture = { title: string; source: string; items: Slice[]; warnings: string[] }
 export type Handoff = Pick<Capture, 'title' | 'source'> & { item: Slice }
@@ -15,7 +16,7 @@ export function capture(): Capture {
   function add(label: string, format: 'csv' | 'txt', data: string) {
     if (!data.trim()) return
     if (data.length > max || encoder.encode(data).length > max) {
-      warnings.push(label + ' 超出 256 KB，请缩小范围后再选取。')
+      warnings.push(chrome.i18n.getMessage('tooLarge', label))
       return
     }
     items.push({ label, format, data })
@@ -24,7 +25,7 @@ export function capture(): Capture {
   const selected = document.activeElement?.closest('input,textarea,select,[contenteditable]')
     ? ''
     : (getSelection()?.toString().trim() ?? '')
-  if (selected) add('选中文字', 'txt', selected)
+  if (selected) add(chrome.i18n.getMessage('selection'), 'txt', selected)
   const visible = (el: Element) =>
     el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
     !el.closest(
@@ -38,7 +39,7 @@ export function capture(): Capture {
   // Work on a bounded set. Refuse ambiguous tables instead of silently shifting data.
   for (const [i, table] of Array.from(document.querySelectorAll('table')).slice(0, 8).entries()) {
     if (!visible(table)) continue
-    const label = '表格 ' + (i + 1)
+    const label = chrome.i18n.getMessage('table', String(i + 1))
     const rows: string[] = []
     let invalid = table.rows.length > 5000 || !!table.querySelector('table')
     let count = 0,
@@ -78,11 +79,15 @@ export function capture(): Capture {
       rows.push(values.join(','))
     }
     if (invalid) {
-      warnings.push(label + ' 过大，含输入框、合并单元格或列数不一致。请选择文字。')
+      warnings.push(chrome.i18n.getMessage('invalidTable', label))
       continue
     }
     if (rows.length)
-      add(label + ' · ' + rows.length + ' 行 × ' + width + ' 列', 'csv', rows.join('\r\n') + '\r\n')
+      add(
+        label + ' · ' + chrome.i18n.getMessage('dimensions', [String(rows.length), String(width)]),
+        'csv',
+        rows.join('\r\n') + '\r\n',
+      )
   }
   const root = document.querySelector('article,main,[role="main"]') ?? document.body
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -100,7 +105,7 @@ export function capture(): Capture {
     blocks.push(value)
     length += value.length + 1
   }
-  if (length > max) warnings.push('页面过长，请选中需要的内容。')
-  else add('页面正文', 'txt', blocks.join('\n'))
+  if (length > max) warnings.push(chrome.i18n.getMessage('longPage'))
+  else add(chrome.i18n.getMessage('page'), 'txt', blocks.join('\n'))
   return { title, source, items, warnings }
 }

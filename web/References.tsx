@@ -1,10 +1,12 @@
+import { coverageText } from './i18n/receipts.ts'
+import { tr } from './i18n/workspace.ts'
+import { language } from './i18n/language.ts'
 import { diffLines } from 'diff'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Link2, RefreshCw, Unlink, Plus } from 'lucide-react'
 import {
   type Snapshot,
   type Reference,
-  coverageText,
   referenceLabel,
   parseIssue,
 } from '../src/protocol/references.ts'
@@ -15,15 +17,15 @@ import { client, message } from './state/session.ts'
 import { Dialog, Spinner } from './ui.tsx'
 import './styles/references.css'
 
-const status = { open: '开放', closed: '已关闭', merged: '已合并', unknown: '状态未知' }
-const date = (s: Snapshot) => new Date(s.checked).toLocaleString('zh-CN', { hour12: false })
+const status = { open: '开放', closed: '已关闭', merged: '已合并', unknown: '状态未知' } as const
+const date = (s: Snapshot) => new Date(s.checked).toLocaleString(language(), { hour12: false })
 function excerpt(text: string) {
-  const marker = '\n\n## 正文\n\n'
+  const marker = tr('\n\n## 正文\n\n')
   const index = text.indexOf(marker)
   return index < 0 ? text : text.slice(index + marker.length)
 }
 function comparable(source: Snapshot, body: string) {
-  return [source.title, status[source.state], coverageText(source), body].join('\n')
+  return [source.title, tr(status[source.state]), coverageText(source), body].join('\n')
 }
 function Detail({
   source,
@@ -63,12 +65,12 @@ function Detail({
       warn('')
       const old = await client.preview(previous.id)
       if (!full || old.kind !== 'text' || old.count !== old.text.length)
-        throw Error('正文较长，请下载两份副本后再比较。')
+        throw Error(tr('正文较长，请下载两份副本后再比较。'))
       const changes = diffLines(comparable(previous, excerpt(old.text)), comparable(source, text), {
         timeout: 60,
         maxEditLength: 600,
       })
-      if (!changes) throw Error('差异较大，请下载两份副本后再比较。')
+      if (!changes) throw Error(tr('差异较大，请下载两份副本后再比较。'))
       diff(changes)
     } catch (e) {
       warn(message(e))
@@ -77,9 +79,7 @@ function Detail({
   return (
     <div className="reference-detail">
       <p>{coverageText(source)}</p>
-      <small>
-        核对于 {date(source)} · {source.resource.hash.slice(0, 8)}
-      </small>
+      <small>{tr('核对于 {0} · {1}', date(source), source.resource.hash.slice(0, 8))}</small>
       {error && (
         <div role="alert" className="error">
           {error}
@@ -87,35 +87,35 @@ function Detail({
       )}
       {previous && (
         <button className="quiet" disabled={!text} onClick={() => void compare()}>
-          {comparison ? '显示正文' : '与上次核对比较'}
+          {comparison ? tr('显示正文') : tr('与上次核对比较')}
         </button>
       )}
       {comparison ? (
-        <pre className="diff" aria-label="来源变化" tabIndex={0}>
+        <pre className="diff" aria-label={tr('来源变化')} tabIndex={0}>
           {comparison.some((p) => p.added || p.removed)
             ? comparison.map((change, i) => (
                 <span key={i} className={change.added ? 'added' : change.removed ? 'removed' : ''}>
                   {change.value}
                 </span>
               ))
-            : '标题、状态与已获取的正文和讨论没有变化。'}
+            : tr('标题、状态与已获取的正文和讨论没有变化。')}
         </pre>
       ) : (
         <pre tabIndex={0}>
-          {text.slice(0, 2600) || (!error && '正在读取本机副本…')}
+          {text.slice(0, 2600) || (!error && tr('正在读取本机副本…'))}
           {text.length > 2600 || (!full && text)
-            ? '\n…（仅预览开头，下载可查看此次读取的完整副本）'
+            ? tr('\n…（仅预览开头，下载可查看此次读取的完整副本）')
             : ''}
         </pre>
       )}
       <div className="reference-row">
         <a href={client.asset(source.id)} download={source.resource.name}>
-          下载副本
+          {tr('下载副本')}
         </a>
         <span className="push" />
         <button className="primary" onClick={() => attach(source.resource)}>
           <Plus />
-          加入草稿
+          {tr('加入草稿')}
         </button>
       </div>
     </div>
@@ -156,7 +156,7 @@ export default function References({ attach }: { attach: (file: Resource) => voi
   }, [taskId, refresh, item?.cursor])
   async function read(input: string) {
     const parsed = parseIssue(input)
-    if (!parsed) return warn('请粘贴 GitHub Issue 或 PR 完整链接。')
+    if (!parsed) return warn(tr('请粘贴 GitHub Issue 或 PR 完整链接。'))
     const old = rows.find((r) => r.latest.item.url === parsed.url)
     if (busy || loading) return
     work(true)
@@ -203,13 +203,13 @@ export default function References({ attach }: { attach: (file: Resource) => voi
     }
   }
   return (
-    <Dialog title="外部事项" close={() => modal()}>
+    <Dialog title={tr('外部事项')} close={() => modal()}>
       <div className="dialog-body">
         {owner ? (
           rows.length && !adding ? (
             <button className="quiet" onClick={() => newLink(true)}>
               <Plus />
-              关联另一事项
+              {tr('关联另一事项')}
             </button>
           ) : (
             <form
@@ -219,7 +219,7 @@ export default function References({ attach }: { attach: (file: Resource) => voi
               }}
             >
               <label className="field">
-                GitHub Issue 或 PR 链接
+                {tr('GitHub Issue 或 PR 链接')}
                 <input
                   type="url"
                   required
@@ -229,22 +229,22 @@ export default function References({ attach }: { attach: (file: Resource) => voi
                 />
               </label>
               <div className="reference-row">
-                <small>只核对公开内容，不会在原页面发言。</small>
+                <small>{tr('只核对公开内容，不会在原页面发言。')}</small>
                 <span className="push" />
                 <button className="secondary" type="submit" disabled={!url.trim() || busy || loading}>
                   <Link2 />
-                  {taskId ? '核对并关联' : '核对来源'}
+                  {taskId ? tr('核对并关联') : tr('核对来源')}
                 </button>
               </div>
             </form>
           )
         ) : (
-          <p className="muted">选择主机已核对的副本，或在主机添加新来源。</p>
+          <p className="muted">{tr('选择主机已核对的副本，或在主机添加新来源。')}</p>
         )}
         {(busy || loading) && (
           <div className="line">
             <Spinner />
-            {busy ? '正在更新来源…' : '正在读取关联…'}
+            {busy ? tr('正在更新来源…') : tr('正在读取关联…')}
           </div>
         )}
         {error && (
@@ -262,7 +262,9 @@ export default function References({ attach }: { attach: (file: Resource) => voi
             <Detail key={sample.id} source={sample} attach={attach} />
           </section>
         )}
-        {taskId && !loading && !rows.length && <p className="muted">当前任务还没有关联的事项。</p>}
+        {taskId && !loading && !rows.length && (
+          <p className="muted">{tr('当前任务还没有关联的事项。')}</p>
+        )}
         {rows.map((row, index) => {
           const all = [row.latest, ...row.history]
           const chosen = all.find((r) => r.id === selected) ?? row.latest
@@ -275,7 +277,7 @@ export default function References({ attach }: { attach: (file: Resource) => voi
                   {row.latest.title}
                   <small>
                     {referenceLabel(row.latest)} ·{' '}
-                    {row.active ? status[row.latest.state] : '已解除关联'}
+                    {row.active ? tr(status[row.latest.state]) : tr('已解除关联')}
                   </small>
                 </span>
               </button>
@@ -290,8 +292,8 @@ export default function References({ attach }: { attach: (file: Resource) => voi
                 <span className="push" />
                 <small>
                   {row.active
-                    ? (chosen.id === row.latest.id ? '' : '当时') + status[chosen.state]
-                    : '已解除关联'}
+                    ? (chosen.id === row.latest.id ? '' : tr('当时')) + tr(status[chosen.state])
+                    : tr('已解除关联')}
                 </small>
               </div>
               <h3>{chosen.title}</h3>
@@ -303,25 +305,25 @@ export default function References({ attach }: { attach: (file: Resource) => voi
                     onClick={() => void read(row.latest.item.url)}
                   >
                     <RefreshCw />
-                    {row.active ? '重新核对' : '重新关联'}
+                    {row.active ? tr('重新核对') : tr('重新关联')}
                   </button>
                   {row.active && (
                     <button className="quiet" disabled={busy} onClick={() => void unbind(row)}>
                       <Unlink />
-                      解除关联
+                      {tr('解除关联')}
                     </button>
                   )}
                 </div>
               )}
               {all.length > 1 && (
                 <select
-                  aria-label={'选择副本 ' + referenceLabel(row.latest)}
+                  aria-label={tr('选择副本 {0}', referenceLabel(row.latest))}
                   value={chosen.id}
                   onChange={(e) => pick(e.target.value)}
                 >
                   {all.map((s, i) => (
                     <option key={s.id} value={s.id}>
-                      {i ? '历史' : '最近'} · {date(s)} · {s.resource.hash.slice(0, 7)}
+                      {i ? tr('历史') : tr('最近')} · {date(s)} · {s.resource.hash.slice(0, 7)}
                     </option>
                   ))}
                 </select>
@@ -336,8 +338,10 @@ export default function References({ attach }: { attach: (file: Resource) => voi
           )
         })}
         <small>
-          只有加入草稿并发送的副本才会随消息提交。
-          {taskId ? '不会自动刷新，解除关联后仍可查看原件。' : '新任务会自动关联所选事项。'}
+          {tr(
+            '只有加入草稿并发送的副本才会随消息提交。{0}',
+            taskId ? tr('不会自动刷新，解除关联后仍可查看原件。') : tr('新任务会自动关联所选事项。'),
+          )}
         </small>
       </div>
     </Dialog>

@@ -1,3 +1,4 @@
+import * as englishWatch from '../../protocol/tables-english.ts'
 import { previewWatch } from '../observations.ts'
 import { proposedWatch, reminderBody } from './watch-proposal.ts'
 import { watchLabel, watchSummary, exampleLabel } from '../../protocol/watch.ts'
@@ -1086,6 +1087,7 @@ export function capabilities(work: Work): PiOptions {
           name,
         )
       let label = ''
+      let scopeLabel = ''
       {
         const turn = db.require('turns', job.turnId)
         try {
@@ -1102,6 +1104,15 @@ export function capabilities(work: Work): PiOptions {
             [turn.text, correctionText(turn)].join('\n'),
             turn.created,
           )
+          const scopeText =
+            limit.scope === 'project'
+              ? 'Only in project “' + db.require('roots', limit.target).name + '”'
+              : limit.scope === 'task'
+                ? 'This task only'
+                : 'All tasks for this assistant'
+          scopeLabel =
+            scopeText +
+            (limit.expires ? ' · Through ' + limit.expires + ' (host time)' : ' · No expiration')
           label =
             limit.label +
             (limit.expires ? ' · 截至 ' + limit.expires + '（含当天，主机时间）' : ' · 长期有效')
@@ -1112,6 +1123,17 @@ export function capabilities(work: Work): PiOptions {
       return {
         kind: 'permission',
         title: '让「' + name + '」记住这条偏好？',
+        translations: {
+          en: {
+            title: 'Let “' + name + '” remember this preference?',
+            detail:
+              (a.replaces ? 'Replaces · ' + a.replaces + '\n' : '') +
+              String(a.preference) +
+              '\n' +
+              scopeLabel +
+              '. Change this in assistant settings.',
+          },
+        },
         detail:
           (a.replaces ? '替换原偏好 · ' + a.replaces + '\n' : '') +
           String(a.preference) +
@@ -1127,6 +1149,7 @@ export function capabilities(work: Work): PiOptions {
     const turn = db.require('turns', job.turnId)
     let message = a.mode === 'reminder' ? reminderBody(String(a.prompt), turn) : String(a.prompt)
     const example: string[] = []
+    const exampleEn: string[] = []
     if (a.watch) {
       if (!a.mode) return { block: '请明确 mode。仅提醒填 reminder，确实要由助手处理才填 work。' }
       if (!source)
@@ -1145,6 +1168,12 @@ export function capabilities(work: Work): PiOptions {
         const { rule, quote } = proposedWatch(a.watch, turn)
         if (a.mode === 'reminder') message = reminderBody(String(a.prompt), turn, rule)
         const result = previewWatch(source.path, readResource(db, source), rule)
+        exampleEn.push(englishWatch.watchLabel(rule))
+        if (quote) exampleEn.push('Additional condition · “' + quote + '”')
+        exampleEn.push(
+          englishWatch.watchSummary(result),
+          ...result.examples.map(englishWatch.exampleLabel),
+        )
         example.push(watchLabel(rule))
         if (quote) example.push('额外触发依据 · “' + quote + '”')
         example.push(watchSummary(result), ...result.examples.map(exampleLabel))
@@ -1174,6 +1203,38 @@ export function capabilities(work: Work): PiOptions {
       kind: 'permission',
       title: (a.run_at ? '创建一次性计划' : '创建周期工作') + '「' + String(a.name) + '」？',
       detail: details.filter(Boolean).join('\n'),
+      translations: {
+        en: {
+          title:
+            (a.run_at ? 'Create one-time schedule' : 'Create recurring work') +
+            ' “' +
+            String(a.name) +
+            '”?',
+          detail: [
+            origin
+              ? 'Send to ' +
+                (route?.label ?? 'Disconnected channel') +
+                (route && work.channel?.files(route) ? ' (including output files)' : ' (text only)')
+              : '',
+            a.run_at ? String(a.run_at) : a.cron + ' · ' + a.timezone,
+            source
+              ? 'Read ' +
+                db.require('roots', source.rootId).name +
+                ' / ' +
+                source.path +
+                ' each time' +
+                (a.onlyChanges === 'yes' ? ' (run only on changes)' : '')
+              : '',
+            ...exampleEn,
+            a.mode === 'reminder' ? 'Local reminder. No model needed.' : '',
+            a.mode === 'reminder' && a.watch
+              ? 'Notification: ' + message + ' (IDs and trigger reasons will be added)'
+              : message,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        },
+      },
       options: ['允许一次', '拒绝'],
     }
   }

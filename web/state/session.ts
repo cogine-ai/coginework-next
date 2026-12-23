@@ -1,3 +1,5 @@
+import { translation } from '../i18n/language.ts'
+import { tr } from '../i18n/workspace.ts'
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react'
 import { decodeLive, type WireEvent } from '../../src/protocol/live.ts'
 import type { Home, Item, Pulse } from '../../src/protocol/views.ts'
@@ -9,10 +11,10 @@ import { save, read, scope } from './drafts.ts'
 export const client = new Client()
 export const message = (error: unknown) =>
   error instanceof RemoteError
-    ? error.message
+    ? (translation(error)?.message ?? error.message)
     : error instanceof Error && error.name !== 'TypeError'
       ? error.message
-      : '暂时无法连接主机，请检查网络后重试'
+      : tr('暂时无法连接主机，请检查网络后重试')
 export function useNarrow(query = '(max-width: 760px)') {
   const [small, set] = useState(() => matchMedia(query).matches)
   useEffect(() => {
@@ -166,7 +168,7 @@ export class Session {
       this.update({
         online: false,
         loading: false,
-        error: request.signal.reason === 'timeout' ? '主机没有响应，正在重试…' : message(error),
+        error: request.signal.reason === 'timeout' ? tr('主机没有响应，正在重试…') : message(error),
       })
     } finally {
       window.clearTimeout(timeout)

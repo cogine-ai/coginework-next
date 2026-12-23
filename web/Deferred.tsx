@@ -1,3 +1,4 @@
+import { tr } from './i18n/workspace.ts'
 import { Component, useSyncExternalStore, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Dialog, Spinner } from './ui.tsx'
 
@@ -21,10 +22,10 @@ function Waiting({ close }: { close: () => void }) {
   }, [])
   if (!show) return null
   return (
-    <Dialog title="正在打开" close={close}>
+    <Dialog title={tr('正在打开')} close={close}>
       <div className="line" role="status">
         <Spinner />
-        正在从主机加载…
+        {tr('正在从主机加载…')}
       </div>
     </Dialog>
   )
@@ -42,15 +43,15 @@ export function Deferred({
   return (
     <LocalBoundary
       fallback={
-        <Dialog title="此面板暂时无法打开" close={close}>
+        <Dialog title={tr('此面板暂时无法打开')} close={close}>
           <div className="dialog-body">
-            <p>可以先关闭面板继续工作。连接恢复后，重新加载工作台再试。</p>
+            <p>{tr('可以先关闭面板继续工作。连接恢复后，重新加载工作台再试。')}</p>
             <div className="actions">
               <button className="quiet" onClick={close}>
-                继续工作
+                {tr('继续工作')}
               </button>
               <button className="secondary" onClick={() => location.reload()}>
-                重新加载工作台
+                {tr('重新加载工作台')}
               </button>
             </div>
           </div>

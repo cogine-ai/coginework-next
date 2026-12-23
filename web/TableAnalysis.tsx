@@ -1,14 +1,14 @@
+import { language } from './i18n/language.ts'
+import { describe, comparisonLabel, operationLabel } from './i18n/tables.ts'
+import { tr } from './i18n/editors.ts'
 import { useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import {
   requiredColumns,
   bindColumns,
-  describe,
   type TableRecipe,
   functions,
   operators,
-  relation,
-  operation,
   type Analysis,
   type Metric,
 } from '../src/protocol/analysis.ts'
@@ -71,6 +71,7 @@ export function TableAnalysis({
     const spec: Analysis = { sheet, groupBy: [group, sub].filter(Boolean), metrics, filters }
     const action = {
       kind: 'table.analyze',
+      outputLanguage: language(),
       source: file.id,
       agentId: agent.id,
       taskId: item?.task.id,
@@ -97,7 +98,7 @@ export function TableAnalysis({
   }
   return (
     <Dialog
-      title="分组统计"
+      title={tr('分组统计')}
       close={() => {
         if (!busy) close()
       }}
@@ -107,11 +108,11 @@ export function TableAnalysis({
           {file.name}
           {sheet ? ' · ' + sheet : ''}
         </p>
-        {names.length !== headings.length && <small>空白、重复或过长的列名已跳过。</small>}
+        {names.length !== headings.length && <small>{tr('空白、重复或过长的列名已跳过。')}</small>}
         {recipes.length > 0 && (
           <section>
             <label className="field">
-              套用统计方法
+              {tr('套用统计方法')}
               <select
                 value={current ? picked : ''}
                 onChange={(e) => {
@@ -119,10 +120,10 @@ export function TableAnalysis({
                   match(new Map())
                 }}
               >
-                <option value="">选择方法填入下方设置…</option>
+                <option value="">{tr('选择方法填入下方设置…')}</option>
                 {recipes.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} · 第 {m.revision} 版
+                    {tr('{0} · 第 {1} 版', m.name, m.revision)}
                   </option>
                 ))}
               </select>
@@ -130,15 +131,15 @@ export function TableAnalysis({
             {current && (
               <div className="recipe-review">
                 <p>{describe(current)}</p>
-                {missing.length > 0 && <strong>表头有变化，请指定对应列</strong>}
+                {missing.length > 0 && <strong>{tr('表头有变化，请指定对应列')}</strong>}
                 {missing.map((old) => (
                   <label key={old} className="field">
-                    原列「{old}」对应
+                    {tr('原列「{0}」对应', old)}
                     <select
                       value={matches.get(old) ?? ''}
                       onChange={(e) => match(new Map(matches).set(old, e.target.value))}
                     >
-                      <option value="">选择新表中的列</option>
+                      <option value="">{tr('选择新表中的列')}</option>
                       {names
                         .filter(
                           (name) =>
@@ -151,7 +152,7 @@ export function TableAnalysis({
                     </select>
                   </label>
                 ))}
-                <small>将替换下方设置。可以继续调整，不会修改原方法。</small>
+                <small>{tr('将替换下方设置。可以继续调整，不会修改原方法。')}</small>
                 <div className="line">
                   <button
                     type="button"
@@ -159,10 +160,10 @@ export function TableAnalysis({
                     onClick={() => apply(bindColumns(current, matches))}
                     disabled={missing.some((old) => !matches.get(old))}
                   >
-                    套用到本次统计
+                    {tr('套用到本次统计')}
                   </button>
                   <button type="button" className="quiet" onClick={() => pick('')}>
-                    保留原设置
+                    {tr('保留原设置')}
                   </button>
                 </div>
               </div>
@@ -170,22 +171,22 @@ export function TableAnalysis({
           </section>
         )}
         <section>
-          <h3>分组</h3>
+          <h3>{tr('分组')}</h3>
           <div className="line">
             <select
-              aria-label="第一分组"
+              aria-label={tr('第一分组')}
               value={group}
               onChange={(e) => {
                 setGroup(e.target.value)
                 setSub('')
               }}
             >
-              <option value="">整张表</option>
+              <option value="">{tr('整张表')}</option>
               {columns}
             </select>
             {group && (
-              <select aria-label="第二分组" value={sub} onChange={(e) => setSub(e.target.value)}>
-                <option value="">不再细分</option>
+              <select aria-label={tr('第二分组')} value={sub} onChange={(e) => setSub(e.target.value)}>
+                <option value="">{tr('不再细分')}</option>
                 {names
                   .filter((s) => s !== group)
                   .map((name) => (
@@ -197,7 +198,7 @@ export function TableAnalysis({
         </section>
         <section>
           <div className="line">
-            <h3>筛选记录</h3>
+            <h3>{tr('筛选记录')}</h3>
             <span className="push" />
             <button
               type="button"
@@ -206,45 +207,45 @@ export function TableAnalysis({
               onClick={() => filter([...filters, { column: '', op: 'eq', value: '' }])}
             >
               <Plus />
-              添加条件
+              {tr('添加条件')}
             </button>
           </div>
-          {filters.length === 0 && <small>包括全部记录</small>}
+          {filters.length === 0 && <small>{tr('包括全部记录')}</small>}
           {filters.map((f, i) => {
             const update = (next: Partial<Filter>) => filter(replace(filters, i, { ...f, ...next }))
             return (
               <div key={i} className="rule">
                 <div className="line">
                   <select
-                    aria-label={'筛选列 ' + (i + 1)}
+                    aria-label={tr('筛选列 {0}', i + 1)}
                     value={f.column}
                     onChange={(e) => update({ column: e.target.value })}
                   >
-                    <option value="">选择列</option>
+                    <option value="">{tr('选择列')}</option>
                     {columns}
                   </select>
                   <select
-                    aria-label={'条件 ' + (i + 1)}
+                    aria-label={tr('条件 {0}', i + 1)}
                     value={f.op}
                     onChange={(e) => update({ op: e.target.value as Filter['op'] })}
                   >
                     {operators.map((op) => (
                       <option key={op} value={op}>
-                        {relation[op]}
+                        {comparisonLabel(op)}
                       </option>
                     ))}
                   </select>
                   <IconButton
-                    label={'移除条件 ' + (i + 1)}
+                    label={tr('移除条件 {0}', i + 1)}
                     onClick={() => filter(filters.filter((_, j) => i !== j))}
                   >
                     <X />
                   </IconButton>
                 </div>
                 <input
-                  aria-label={'筛选值 ' + (i + 1)}
+                  aria-label={tr('筛选值 {0}', i + 1)}
                   placeholder={
-                    ['eq', 'ne'].includes(f.op) ? '输入匹配内容，留空匹配空白' : '输入匹配内容'
+                    ['eq', 'ne'].includes(f.op) ? tr('输入匹配内容，留空匹配空白') : tr('输入匹配内容')
                   }
                   maxLength={200}
                   value={f.value}
@@ -256,7 +257,7 @@ export function TableAnalysis({
         </section>
         <section>
           <div className="line">
-            <h3>计算</h3>
+            <h3>{tr('计算')}</h3>
             <span className="push" />
             <button
               type="button"
@@ -265,10 +266,10 @@ export function TableAnalysis({
               onClick={() => measure([...metrics, { column: '', op: 'sum' }])}
             >
               <Plus />
-              添加指标
+              {tr('添加指标')}
             </button>
           </div>
-          <small>自动统计记录数。可先逐行相乘或相减，再按组计算。</small>
+          <small>{tr('自动统计记录数。可先逐行相乘或相减，再按组计算。')}</small>
           {metrics.map((m, i) => {
             const update = (next: Partial<Metric>) => measure(replace(metrics, i, { ...m, ...next }))
             const op =
@@ -277,26 +278,26 @@ export function TableAnalysis({
               <div key={i} className="rule">
                 <div className="line">
                   <select
-                    aria-label={'指标列 ' + (i + 1)}
+                    aria-label={tr('指标列 {0}', i + 1)}
                     value={m.column}
                     onChange={(e) => update({ column: e.target.value })}
                   >
-                    <option value="">选择列</option>
+                    <option value="">{tr('选择列')}</option>
                     {columns}
                   </select>
                   <select
-                    aria-label={'统计方式 ' + (i + 1)}
+                    aria-label={tr('统计方式 {0}', i + 1)}
                     value={m.op}
                     onChange={(e) => update({ op: e.target.value as Metric['op'] })}
                   >
                     {functions.map((fn) => (
                       <option key={fn} value={fn}>
-                        {operation[fn]}
+                        {operationLabel(fn)}
                       </option>
                     ))}
                   </select>
                   <IconButton
-                    label={'移除指标 ' + (i + 1)}
+                    label={tr('移除指标 {0}', i + 1)}
                     onClick={() => measure(metrics.filter((_, j) => i !== j))}
                   >
                     <X />
@@ -304,7 +305,7 @@ export function TableAnalysis({
                 </div>
                 <div className="line">
                   <select
-                    aria-label={'逐行计算 ' + (i + 1)}
+                    aria-label={tr('逐行计算 {0}', i + 1)}
                     value={op}
                     onChange={(e) =>
                       update({
@@ -313,17 +314,17 @@ export function TableAnalysis({
                       })
                     }
                   >
-                    <option value="none">直接统计</option>
-                    <option value="multiply">先乘以</option>
-                    <option value="subtract">先减去</option>
+                    <option value="none">{tr('直接统计')}</option>
+                    <option value="multiply">{tr('先乘以')}</option>
+                    <option value="subtract">{tr('先减去')}</option>
                   </select>
                   {op !== 'none' && (
                     <select
-                      aria-label={'另一列 ' + (i + 1)}
+                      aria-label={tr('另一列 {0}', i + 1)}
                       value={m[op]}
                       onChange={(e) => update({ [op]: e.target.value })}
                     >
-                      <option value="">选择列</option>
+                      <option value="">{tr('选择列')}</option>
                       {columns}
                     </select>
                   )}
@@ -338,10 +339,11 @@ export function TableAnalysis({
           </p>
         )}
         <div className="line actions">
-          <small>本机处理 · {item ? '在此任务中生成' : '在新任务中生成'}</small>
+          <small>{tr('本机处理 · {0}', item ? tr('在此任务中生成') : tr('在新任务中生成'))}</small>
           <span className="push" />
           <button className="primary" disabled={!valid || busy} onClick={() => void run()}>
-            {busy && <Spinner />}生成 Excel
+            {busy && <Spinner />}
+            {tr('生成 Excel')}
           </button>
         </div>
       </div>

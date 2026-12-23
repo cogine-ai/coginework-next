@@ -49,8 +49,16 @@ function describe(work: Work, job: Job, a: WindowAction) {
     '当前控件或选项不唯一。用 inspect_window 按 query 或 choice 和 option 定位，无法区分请交还用户。',
   )
   const label = { click: '点击', fill: '填写', select: '选择' }[a.action] + '「' + control.label + '」'
+  const action =
+    { click: 'click', fill: 'fill in', select: 'select' }[a.action] + ' “' + control.label + '”'
   return {
     label,
+    english: {
+      title: 'Allow the assistant to ' + action + '?',
+      detail: [link.label, action, a.action === 'click' ? '' : JSON.stringify(a.text)]
+        .filter(Boolean)
+        .join('\n'),
+    },
     windowRevision: digest(stable(last.page)),
     detail: [link.label, label, a.action === 'click' ? '' : JSON.stringify(a.text)]
       .filter(Boolean)
@@ -139,10 +147,15 @@ export function windowCapabilities(work: Work) {
     }
     if (call.name !== 'act_on_window') return
     checkPending(work, job, actionName)
-    const { label, detail, windowRevision } = describe(work, job, actSchema.parse(call.arguments))
+    const { label, detail, windowRevision, english } = describe(
+      work,
+      job,
+      actSchema.parse(call.arguments),
+    )
     return {
       kind: 'permission',
       title: '允许助手' + label + '？',
+      translations: { en: english },
       windowRevision,
       detail,
       options: ['允许一次', '拒绝'],

@@ -66,7 +66,7 @@ export function recipeFrom(spec: Analysis, keep: readonly number[]): TableRecipe
   }
 }
 export function recipeInput(text: string) {
-  return !text.trim() || text.trim() === '/统计'
+  return !text.trim() || text.trim() === '/统计' || text.trim() === '/analyze'
 }
 export function requiredColumns(spec: TableRecipe) {
   return [

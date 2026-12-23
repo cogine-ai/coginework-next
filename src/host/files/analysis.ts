@@ -1,3 +1,5 @@
+import type { Language } from '../../protocol/language.ts'
+import * as labelsEn from '../../protocol/tables-english.ts'
 import {
   type Analysis,
   type Metric,
@@ -73,7 +75,7 @@ function grid(width: number, lines: string[], footer?: string[]) {
   return `<worksheet xmlns="${main}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${width}" width="24" customWidth="1"/></cols><sheetData>${lines.join('')}${notes}</sheetData>${merge}</worksheet>`
 }
 
-export function analyze(rows: string[][], request: Analysis, source: string) {
+export function analyze(rows: string[][], request: Analysis, source: string, language?: Language) {
   const { metrics = [], groupBy = [], filters = [] } = request
   const columns = (rows[0] ?? []).map((x) => x.trim())
   check(columns.length > 0 && rows.length > 1, 'empty_sheet', '第一行需为表头，后面至少有一条记录', 422)
@@ -121,7 +123,7 @@ export function analyze(rows: string[][], request: Analysis, source: string) {
     check(buckets.size <= 500, 'too_many_groups', '超过 500 个分组，请先筛选或换列分组', 422)
   }
   check(buckets.size, 'no_match', '没有符合条件的记录，请核对筛选值', 422)
-  return workbook([...buckets.values()], inputs, request, source, rows.length - 1)
+  return workbook([...buckets.values()], inputs, request, source, rows.length - 1, language)
 }
 
 // A sheet is a reproducible snapshot of a selection. Groups stay in first-seen order.
@@ -132,12 +134,23 @@ function workbook(
   request: Analysis,
   source: string,
   available: number,
+  language?: Language,
 ) {
+  const english = language === 'en'
   const { metrics = [], groupBy = [] } = request
-  const labels = [...(groupBy.length ? groupBy : ['范围']), '记录数', ...metrics.map(metricTitle)]
+  const labels = [
+    ...(groupBy.length ? groupBy : [english ? 'Scope' : '范围']),
+    english ? 'Row count' : '记录数',
+    ...metrics.map(english ? labelsEn.metricTitle : metricTitle),
+  ]
   const calculated = metrics.filter((m) => m.multiply || m.subtract)
-  const columns = ['原记录', ...groupBy, ...inputs, ...calculated.map(expression)]
-  if (columns.length === 1) columns.push('记录标记')
+  const columns = [
+    english ? 'Source row' : '原记录',
+    ...groupBy,
+    ...inputs,
+    ...calculated.map(expression),
+  ]
+  if (columns.length === 1) columns.push(english ? 'Status' : '记录标记')
   const numeric = (name: string) => 1 + groupBy.length + inputs.indexOf(name)
   const derived = (m: Metric) => columns.length - calculated.length + calculated.indexOf(m)
   const detail = [header(columns)],
@@ -148,7 +161,9 @@ function workbook(
     const last = first + entries.length - 1
     const range = (i: number) => 'Data!' + col(i) + first + ':' + col(i) + last
     const start = labels.length - metrics.length - 1
-    const dims = total ? ['全部记录', ...Array<string>(start - 1).fill('')] : group
+    const dims = total
+      ? [english ? 'All records' : '全部记录', ...Array<string>(start - 1).fill('')]
+      : group
     const output = dims.map((s, i) => cell(col(i) + n, s, total ? 5 : 0))
     output.push(cell(col(start) + n, entries.length, total ? 5 : 0, 'COUNT(' + range(0) + ')'))
     const values = metrics.map((m, j) => {
@@ -179,7 +194,7 @@ function workbook(
     for (const item of bucket.entries) {
       const n = detail.length + 1
       const cells = [cell('A' + n, item.record)]
-      if (!groupBy.length && !inputs.length) cells.push(cell('B' + n, '已计入'))
+      if (!groupBy.length && !inputs.length) cells.push(cell('B' + n, english ? 'Included' : '已计入'))
       bucket.group.forEach((s, i) => cells.push(cell(col(i + 1) + n, s)))
       item.values.forEach((v, i) => cells.push(cell(col(groupBy.length + 1 + i) + n, decimal(v))))
       calculated.forEach((m) => {
@@ -197,9 +212,15 @@ function workbook(
     if (groupBy.length) summary(bucket.group, bucket.entries, first)
   }
   summary([], all, 2, true)
-  const footer = ['来源  ' + source, describe(request), 'Data 页可修改数值。筛选和分组按原件固定。']
+  const footer = english
+    ? [
+        'Source  ' + source,
+        labelsEn.describe(request),
+        'Edit values on the Data sheet. Filters and groups are fixed from the source.',
+      ]
+    : ['来源  ' + source, describe(request), 'Data 页可修改数值。筛选和分组按原件固定。']
   const file = packBook([
-    { name: '汇总', body: grid(labels.length, overview, footer) },
+    { name: english ? 'Summary' : '汇总', body: grid(labels.length, overview, footer) },
     { name: 'Data', body: grid(columns.length, detail) },
   ])
   return {

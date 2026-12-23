@@ -1,3 +1,4 @@
+import { tr } from './i18n/editors.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ScanText, FilePenLine, Save, ZoomIn, ZoomOut } from 'lucide-react'
 import { displayValue, sameValues, type PdfField, type PdfPage } from '../src/protocol/pdf.ts'
@@ -43,13 +44,13 @@ function usePages(file: Resource, initial?: PdfPage) {
   const visible = number === page?.page
   const pager = page && (
     <div className="pdf-pages">
-      <IconButton label="上一页" disabled={number === 1} onClick={() => go(number - 1)}>
+      <IconButton label={tr('上一页')} disabled={number === 1} onClick={() => go(number - 1)}>
         <ChevronLeft />
       </IconButton>
       <span aria-live="polite">
         {number} / {page.total}
       </span>
-      <IconButton label="下一页" disabled={number === page.total} onClick={() => go(number + 1)}>
+      <IconButton label={tr('下一页')} disabled={number === page.total} onClick={() => go(number + 1)}>
         <ChevronRight />
       </IconButton>
     </div>
@@ -58,7 +59,7 @@ function usePages(file: Resource, initial?: PdfPage) {
     <div className="error">
       {error}
       <button className="quiet" onClick={() => again((n) => n + 1)}>
-        重新读取
+        {tr('重新读取')}
       </button>
     </div>
   ) : (
@@ -82,7 +83,12 @@ function Sheet({
 }) {
   return (
     <div className="pdf-sheet">
-      <img width={page.width} height={page.height} src={page.image} alt={`第 ${page.page} 页原件`} />
+      <img
+        width={page.width}
+        height={page.height}
+        src={page.image}
+        alt={tr('第 {0} 页原件', page.page)}
+      />
       {page.fields.map((f) => {
         const values = edits?.get(f.key) ?? f.values
         const [x, y, w, h] = f.box
@@ -99,7 +105,7 @@ function Sheet({
           focus === f.key ? 'focused' : '',
           edits?.has(f.key) ? 'modified' : '',
         ].join(' ')
-        const title = f.label + ' · ' + (label || '空白')
+        const title = f.label + ' · ' + (label || tr('空白'))
         if (!choose || f.locked)
           return (
             <span key={f.key} className={className} style={style} title={title}>
@@ -111,7 +117,7 @@ function Sheet({
             key={f.key}
             className={className}
             style={style}
-            aria-label={'填写 ' + f.label}
+            aria-label={tr('填写 {0}', f.label)}
             title={title}
             onClick={() => choose(f.key)}
           >
@@ -144,17 +150,17 @@ export function PdfPreview({
   const editable =
     open && data && !data.readOnly && data.fields.some((f) => !f.locked) ? open : undefined
   return (
-    <section className="pdf-view" aria-label="PDF 预览">
+    <section className="pdf-view" aria-label={tr('PDF 预览')}>
       <div className="pdf-tools">
         {pager}
         {!plain && (
-          <IconButton label={large ? '适应宽度' : '放大原页'} onClick={() => zoom(!large)}>
+          <IconButton label={large ? tr('适应宽度') : tr('放大原页')} onClick={() => zoom(!large)}>
             {large ? <ZoomOut /> : <ZoomIn />}
           </IconButton>
         )}
         <IconButton
           className={plain ? 'selected' : ''}
-          label={plain ? '显示原页' : '显示文字'}
+          label={plain ? tr('显示原页') : tr('显示文字')}
           aria-pressed={plain}
           onClick={() => toggle(!plain)}
         >
@@ -163,7 +169,7 @@ export function PdfPreview({
         {editable && data && (
           <button className="primary" onClick={() => editable(data)}>
             <FilePenLine />
-            填写表单
+            {tr('填写表单')}
           </button>
         )}
       </div>
@@ -173,10 +179,10 @@ export function PdfPreview({
         <>
           {plain ? (
             <div className="pdf-copy">
-              <p className="plain">{data.text || '本页没有可提取的正文。'}</p>
+              <p className="plain">{data.text || tr('本页没有可提取的正文。')}</p>
               {data.fields.map((f) => (
                 <p key={f.key}>
-                  <strong>{f.label}</strong>　{displayValue(f) || '空白'}
+                  <strong>{f.label}</strong>　{displayValue(f) || tr('空白')}
                 </p>
               ))}
             </div>
@@ -189,7 +195,7 @@ export function PdfPreview({
           {source && (
             <button
               className="pdf-origin ellipsis"
-              title="查看来源"
+              title={tr('查看来源')}
               onClick={() =>
                 tool(
                   source.artifactId
@@ -198,7 +204,7 @@ export function PdfPreview({
                 )
               }
             >
-              来自 {source.resource.name}
+              {tr('来自 {0}', source.resource.name)}
             </button>
           )}
         </>
@@ -217,7 +223,8 @@ function Field({
   change: (values: string[]) => void
 }) {
   const attr = { 'aria-label': f.label, disabled: f.locked }
-  if (f.locked) return <span className="pdf-read">{displayValue(f, values) || '空白'} · 只读</span>
+  if (f.locked)
+    return <span className="pdf-read">{tr('{0} · 只读', displayValue(f, values) || tr('空白'))}</span>
   if (f.type === 'checkbox')
     return (
       <input
@@ -248,7 +255,7 @@ function Field({
     >
       {!multi && !f.options?.some((o) => o.value === values[0]) && (
         <option value={values[0] ?? ''} disabled>
-          {values[0] || '请选择'}
+          {values[0] || tr('请选择')}
         </option>
       )}
       {f.options?.map((o) => (
@@ -300,11 +307,11 @@ export function PdfEditor({ source, close }: { source: PdfSource; close: () => v
     if (sameValues(f.values, values)) next.delete(f.key)
     else next.set(f.key, values)
     const invalid = new Map(errors)
-    if (!values.length) invalid.set(f.key, '请至少选择一项')
+    if (!values.length) invalid.set(f.key, tr('请至少选择一项'))
     else if (f.type === 'text' || f.type === 'multiline') {
       const limit = Math.min(f.maxLength ?? 4096, 4096)
       if ([...values[0]!].length > limit || values[0]!.length > 4096)
-        invalid.set(f.key, `最多 ${limit} 个字符`)
+        invalid.set(f.key, tr('最多 {0} 个字符', limit))
       else invalid.delete(f.key)
     } else invalid.delete(f.key)
     update(next)
@@ -338,7 +345,7 @@ export function PdfEditor({ source, close }: { source: PdfSource; close: () => v
     }
   }
   return (
-    <Dialog wide title="填写 PDF 表单" close={exit}>
+    <Dialog wide title={tr('填写 PDF 表单')} close={exit}>
       <div className="pdf-editor">
         <div className="pdf-tools">
           <span className="ellipsis">{file.name}</span>
@@ -350,7 +357,7 @@ export function PdfEditor({ source, close }: { source: PdfSource; close: () => v
               <Sheet page={data} edits={edits} focus={active} choose={focus} />
             </div>
             <div className="pdf-fields" ref={form}>
-              {!data.fields.length && <small>这一页没有表单字段。</small>}
+              {!data.fields.length && <small>{tr('这一页没有表单字段。')}</small>}
               {data.fields.map((f) => (
                 <label
                   key={f.key}
@@ -383,26 +390,26 @@ export function PdfEditor({ source, close }: { source: PdfSource; close: () => v
           )}
           {confirm ? (
             <div className="pdf-tools">
-              <span>放弃更改？</span>
+              <span>{tr('放弃更改？')}</span>
               <button className="quiet" onClick={close}>
-                放弃
+                {tr('放弃')}
               </button>
               <button className="primary" onClick={() => ask(false)}>
-                继续填写
+                {tr('继续填写')}
               </button>
             </div>
           ) : (
             <div className="pdf-tools">
               <span role="status">
                 {errors.size
-                  ? `还有 ${errors.size} 项需检查`
+                  ? tr('还有 {0} 项需检查', errors.size)
                   : edits.size > 100
-                    ? '一次最多改 100 项'
+                    ? tr('一次最多改 100 项')
                     : edits.size
-                      ? `已改 ${edits.size} 项`
+                      ? tr('已改 {0} 项', edits.size)
                       : base
-                        ? '保留历史版本'
-                        : '保留原件'}
+                        ? tr('保留历史版本')
+                        : tr('保留原件')}
               </span>
               <button
                 className="primary"
@@ -410,7 +417,7 @@ export function PdfEditor({ source, close }: { source: PdfSource; close: () => v
                 onClick={() => void submit()}
               >
                 {busy ? <Spinner /> : <Save />}
-                {base && !conflict ? '保存新版' : '另存副本'}
+                {base && !conflict ? tr('保存新版') : tr('另存副本')}
               </button>
             </div>
           )}

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { chromium, expect, _electron } from '@playwright/test'
-import { unzipSync } from 'fflate'
+import { unpackTestExtension } from './extension-fixture.mjs'
 import { startHost } from '../dist/host/server.js'
 import { chatService } from '../test/fixtures/chat-service.ts'
 const target = process.argv[2] ?? 'browser'
@@ -65,19 +65,10 @@ try {
       await (await fetch(host.url + '/coginework-browser.zip')).arrayBuffer(),
     )
     const extension = join(temp, 'extension')
-    mkdirSync(extension)
-    for (const [name, data] of Object.entries(unzipSync(archive))) {
-      assert.match(name, /^[a-z]+\.(?:html|js|css|png|json)$/)
-      if (name === 'manifest.json') {
-        // Only this throwaway copy can drive the test origin without a toolbar gesture.
-        const manifest = JSON.parse(Buffer.from(data).toString())
-        assert.equal(manifest.host_permissions, undefined)
-        manifest.host_permissions = ['http://127.0.0.1/*']
-        writeFileSync(join(extension, name), JSON.stringify(manifest))
-      } else writeFileSync(join(extension, name), data)
-    }
+    unpackTestExtension(extension, archive)
     ctx = await chromium.launchPersistentContext(join(temp, 'chrome'), {
       headless: true,
+      locale: 'zh-CN',
       ...(process.env.CW_EXTENSION_CHROME
         ? { executablePath: process.env.CW_EXTENSION_CHROME }
         : { channel: 'chromium' }),
@@ -112,6 +103,8 @@ try {
     for (const key of Object.keys(env))
       if (/^CW_(TELEGRAM|FEISHU|CONNECT|API_KEY)/.test(key) || key === 'ELECTRON_RUN_AS_NODE')
         delete env[key]
+    mkdirSync(join(env.CW_HOME, 'desktop'), { recursive: true })
+    writeFileSync(join(env.CW_HOME, 'desktop', 'language'), 'zh-CN')
     desktop = await _electron.launch({
       args: ['--use-mock-keychain', '--password-store=basic', '.'],
       env,

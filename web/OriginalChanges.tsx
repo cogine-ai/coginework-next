@@ -1,3 +1,6 @@
+import { language } from './i18n/language.ts'
+import { englishOriginalProblem } from '../src/protocol/text-file.ts'
+import { tr } from './i18n/files.ts'
 import { createTwoFilesPatch } from 'diff'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FileCheck2, FileDiff, Undo2 } from 'lucide-react'
@@ -82,7 +85,7 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
         before.text.length < before.count ||
         after.text.length < after.count
       )
-        throw Error('文件较长，请在主机查看完整差异。')
+        throw Error(tr('文件较长，请在主机查看完整差异。'))
       const normalize = (v: string) =>
         v
           .replace(/^\uFEFF/, '')
@@ -93,11 +96,11 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
         source.name,
         normalize(before.text) + '\n',
         normalize(after.text) + '\n',
-        '读取时',
-        '改稿',
+        tr('读取时'),
+        tr('改稿'),
         { context: 3, timeout: 75, maxEditLength: 3000 },
       )
-      if (!patch || patch.length > 140000) throw Error('改动较多，请在主机查看完整差异。')
+      if (!patch || patch.length > 140000) throw Error(tr('改动较多，请在主机查看完整差异。'))
       display({ patch, version: edit.version })
     })
   }
@@ -114,56 +117,66 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
       const result = await client.publication(receipt.publicationId!)
       if (result.current !== 'matching' || !['same', 'saved'].includes(result.record.state)) {
         reason(result.record.code)
-        warn(result.record.message ?? '原件已变化，请再次核对。')
-      } else toast(change.operation === 'apply' ? '已在原路径读回新内容' : '已恢复原件并读回')
+        warn(result.record.message ?? tr('原件已变化，请再次核对。'))
+      } else toast(change.operation === 'apply' ? tr('已在原路径读回新内容') : tr('已恢复原件并读回'))
     })
   }
   const title = target.supersededBy
-    ? '历史记录 · 已有后续处理'
+    ? tr('历史记录 · 已有后续处理')
     : writing
-      ? '正在核对原件'
+      ? tr('正在核对原件')
       : stage === 'cancelled'
-        ? '已取消写回'
+        ? tr('已取消写回')
         : undo
-          ? '已应用并读回'
+          ? tr('已应用并读回')
           : stage === 'matched'
-            ? '已核对 · 原件内容一致'
+            ? tr('已核对 · 原件内容一致')
             : stage === 'accepted'
-              ? '已接受副本'
+              ? tr('已接受副本')
               : stage === 'undone'
-                ? '已撤销写回'
+                ? tr('已撤销写回')
                 : target.allowCopy
-                  ? '已交改稿，原件未改'
+                  ? tr('已交改稿，原件未改')
                   : target.unavailable
-                    ? '原件未动 · 副本待确认'
-                    : '原件待应用'
+                    ? tr('原件未动 · 副本待确认')
+                    : tr('原件待应用')
   return (
     <section
       ref={panel}
       tabIndex={-1}
       id={'original-' + turn.id + '-' + sourceId}
-      aria-label={'原件变更 ' + source.name}
+      aria-label={tr('原件变更 {0}', source.name)}
       className="original-change"
     >
       <div className="original-title">
         {undo ? <FileCheck2 /> : <FileDiff />}
         <strong>{title}</strong>
         <small>
-          {root?.name ?? '原目录未连接'} / {source.path}
+          {root?.name ?? tr('原目录未连接')} / {source.path}
         </small>
       </div>
-      {target.unavailable && stage === 'draft' && <p>{target.unavailable}原件未动。</p>}
+      {target.unavailable && stage === 'draft' && (
+        <p>
+          {tr(
+            '{0}原件未动。',
+            language() === 'en' ? englishOriginalProblem(target.unavailable) : target.unavailable,
+          )}
+        </p>
+      )}
       {inputs?.length ? (
         <details className="draft-inputs">
           <summary>
-            {inputs.length} 份依据 ·{' '}
-            {inputs.some((i) => i.policy === 'current') ? '应用前复查' : '使用固定版本'}
+            {tr(
+              '{0} 份依据 · {1}',
+              inputs.length,
+              inputs.some((i) => i.policy === 'current') ? tr('应用前复查') : tr('使用固定版本'),
+            )}
           </summary>
           {inputs.map((f) => (
             <small key={f.resourceId}>
               {f.name} · {f.hash.slice(0, 10)} ·{' '}
-              {f.policy === 'current' ? '目录' : f.policy === 'history' ? '历史版' : '快照'}{' '}
-              {f.keys?.join('、')}
+              {f.policy === 'current' ? tr('目录') : f.policy === 'history' ? tr('历史版') : tr('快照')}{' '}
+              {f.keys?.join(tr('、'))}
             </small>
           ))}
         </details>
@@ -176,12 +189,12 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
             act({ kind: 'original.refresh', taskId, turnId, sourceId, version: file.version })
           }
         >
-          按新资料重算这份改稿
+          {tr('按新资料重算这份改稿')}
         </button>
       )}
       {publication?.message && !preview && !error && <small>{publication.message}</small>}
       {error && !target.supersededBy && <p role="alert">{error}</p>}
-      {historical && <small>这是恢复前的写回记录。请在当时的主机上查看撤销差异。</small>}
+      {historical && <small>{tr('这是恢复前的写回记录。请在当时的主机上查看撤销差异。')}</small>}
       {!historical &&
         !target.supersededBy &&
         stage !== 'cancelled' &&
@@ -192,27 +205,29 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
           <>
             <small>
               {target.unavailable
-                ? '请在主机上核对副本。'
+                ? tr('请在主机上核对副本。')
                 : undo
-                  ? '已由主机写回，可在主机查看撤销差异。'
-                  : '仅主机可以复查当前原件并写回。'}
+                  ? tr('已由主机写回，可在主机查看撤销差异。')
+                  : tr('仅主机可以复查当前原件并写回。')}
             </small>
             {!undo &&
               (comparison?.version === file.version ? (
                 <>
-                  <small>读取时的原件与第 {comparison.version} 版改稿 · 未读取当前磁盘</small>
+                  <small>
+                    {tr('读取时的原件与第 {0} 版改稿 · 未读取当前磁盘', comparison.version)}
+                  </small>
                   {comparison.patch.includes('\n@@') ? (
                     <PatchView documentView text={comparison.patch} />
                   ) : (
-                    <small>两份快照正文一致。</small>
+                    <small>{tr('两份快照正文一致。')}</small>
                   )}
                   <button className="quiet" onClick={() => display(undefined)}>
-                    收起对比
+                    {tr('收起对比')}
                   </button>
                 </>
               ) : (
                 <button className="secondary" disabled={busy} onClick={() => compare()}>
-                  对比原件快照与改稿
+                  {tr('对比原件快照与改稿')}
                 </button>
               ))}
           </>
@@ -221,18 +236,24 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
             {preview && (
               <>
                 <small title={preview.before + ' → ' + preview.after}>
-                  第 {preview.version} 版{preview.before !== preview.after ? ' · − 删除，+ 新增' : ''}
-                  {preview.before === preview.after
-                    ? ' · 当前内容已一致，只需核对'
-                    : preview.merged
-                      ? ' · 已保留其他位置的新改动'
-                      : ''}
+                  {tr(
+                    '第 {0} 版{1}{2}',
+                    preview.version,
+                    preview.before !== preview.after ? tr(' · − 删除，+ 新增') : '',
+                    preview.before === preview.after
+                      ? tr(' · 当前内容已一致，只需核对')
+                      : preview.merged
+                        ? tr(' · 已保留其他位置的新改动')
+                        : '',
+                  )}
                 </small>
-                {preview.indexEntry && <small>仅改工作区，保留 Git 暂存内容。</small>}
+                {preview.indexEntry && <small>{tr('仅改工作区，保留 Git 暂存内容。')}</small>}
                 {preview.before !== preview.after && <PatchView documentView text={preview.patch} />}
               </>
             )}
-            {copy && <small>保留工作台第 {file.version} 版作为成果，不再要求修改原文件。</small>}
+            {copy && (
+              <small>{tr('保留工作台第 {0} 版作为成果，不再要求修改原文件。', file.version)}</small>
+            )}
             <div className="actions">
               {preview || copy ? (
                 <>
@@ -244,11 +265,11 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
                       accept(false)
                     }}
                   >
-                    取消
+                    {tr('取消')}
                   </button>
                   {preview ? (
                     <button disabled={!enabled} className="primary" onClick={() => commit(preview)}>
-                      {preview.operation === 'undo' ? '确认撤销写回' : '确认应用到原件'}
+                      {preview.operation === 'undo' ? tr('确认撤销写回') : tr('确认应用到原件')}
                     </button>
                   ) : (
                     <button
@@ -267,7 +288,7 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
                         })
                       }
                     >
-                      确认只收副本
+                      {tr('确认只收副本')}
                     </button>
                   )}
                 </>
@@ -275,22 +296,22 @@ function Original({ target, turn, files }: { target: OriginalTarget; turn: Turn;
                 <>
                   {!target.unavailable && (
                     <>
-                      {!root && <small>重新关联原目录后，可审阅原件变更。</small>}
+                      {!root && <small>{tr('重新关联原目录后，可审阅原件变更。')}</small>}
                       <button disabled={!enabled || !root} className="secondary" onClick={review}>
                         {undo ? (
                           <>
                             <Undo2 />
-                            查看撤销差异
+                            {tr('查看撤销差异')}
                           </>
                         ) : (
-                          '审阅改动'
+                          tr('审阅改动')
                         )}
                       </button>
                     </>
                   )}
                   {!undo && !target.allowCopy && (
                     <button className="quiet" disabled={!enabled} onClick={() => accept(true)}>
-                      改为只收副本
+                      {tr('改为只收副本')}
                     </button>
                   )}
                 </>
@@ -334,7 +355,7 @@ function OriginalGroup({
           entries.map(async (entry) => {
             try {
               const preview = await client.previewOriginal(taskId, turnId, entry.sourceId)
-              if (preview.operation !== operation) throw Error('此项已发生变化，请刷新后再核对。')
+              if (preview.operation !== operation) throw Error(tr('此项已发生变化，请刷新后再核对。'))
               return { ...entry, preview }
             } catch (e) {
               return { ...entry, error: message(e) }
@@ -367,11 +388,11 @@ function OriginalGroup({
       )
       if (errors.length) {
         const problem = errors
-          .map((f) => f.record.path + ' · ' + (f.record.message ?? '未能读回，请重新核对。'))
+          .map((f) => f.record.path + ' · ' + (f.record.message ?? tr('未能读回，请重新核对。')))
           .join('\n')
         warn(problem)
-        toast('有原件需要重新核对。')
-      } else toast('已' + (undo ? '撤销' : '应用') + '并读回 ' + members.length + ' 份原件')
+        toast(tr('有原件需要重新核对。'))
+      } else toast(tr('已{0}并读回 {1} 份原件', undo ? tr('撤销') : tr('应用'), members.length))
     } catch (e) {
       warn(message(e))
     } finally {
@@ -385,16 +406,14 @@ function OriginalGroup({
     <section
       tabIndex={-1}
       id={'original-group-' + turn.id}
-      aria-label={undo ? '撤销原件改动' : '一起应用改稿'}
+      aria-label={undo ? tr('撤销原件改动') : tr('一起应用改稿')}
       className="original-change"
     >
       <div className="original-title">
         {undo ? <Undo2 /> : <FileDiff />}
-        <strong>
-          {undo ? '撤销写回' : '一起应用'} · {count} 份原件
-        </strong>
+        <strong>{tr('{0} · {1} 份原件', undo ? tr('撤销写回') : tr('一起应用'), count)}</strong>
       </div>
-      {!owner && <small>请在主机上核对差异并确认。</small>}
+      {!owner && <small>{tr('请在主机上核对差异并确认。')}</small>}
       {error && <p role="alert">{error}</p>}
       {(results.length ? results : entries).map((entry, i) => {
         const { error, preview } = results[i] ?? {}
@@ -404,7 +423,7 @@ function OriginalGroup({
               <label>
                 <input
                   type="checkbox"
-                  aria-label={(undo ? '撤销 ' : '应用 ') + entry.path}
+                  aria-label={(undo ? tr('撤销 ') : tr('应用 ')) + entry.path}
                   checked={!omit.includes(entry.sourceId)}
                   disabled={!enabled}
                   onChange={(e) =>
@@ -420,14 +439,14 @@ function OriginalGroup({
             ) : (
               <strong>{entry.path}</strong>
             )}
-            {preview?.indexEntry && <small> · 保留 Git 暂存内容</small>}
+            {preview?.indexEntry && <small>{tr(' · 保留 Git 暂存内容')}</small>}
             {error && <p role="alert">{error}</p>}
             {preview &&
               (preview.before === preview.after ? (
-                <small>当前内容已一致，只需核对</small>
+                <small>{tr('当前内容已一致，只需核对')}</small>
               ) : (
                 <>
-                  {preview.merged && <small> · 已保留其他位置的新改动</small>}
+                  {preview.merged && <small>{tr(' · 已保留其他位置的新改动')}</small>}
                   <PatchView documentView text={preview.patch} />
                 </>
               ))}
@@ -437,18 +456,18 @@ function OriginalGroup({
                 disabled={!enabled}
                 onClick={() => skip([...omit, entry.sourceId])}
               >
-                这次跳过
+                {tr('这次跳过')}
               </button>
             )}
             {owner && undo && conflict && preview && !omit.includes(entry.sourceId) && (
               <button className="secondary" disabled={!enabled} onClick={() => void submit(results[i])}>
-                只确认撤销「{entry.path}」
+                {tr('只确认撤销「{0}」', entry.path)}
               </button>
             )}
           </div>
         )
       })}
-      {conflict && <small>已停下整组操作，原件未动。请先处理有冲突的部分，或逐份核对。</small>}
+      {conflict && <small>{tr('已停下整组操作，原件未动。请先处理有冲突的部分，或逐份核对。')}</small>}
       {owner && (
         <div className="actions">
           {!!results.length && (
@@ -460,16 +479,16 @@ function OriginalGroup({
                 warn('')
               }}
             >
-              取消
+              {tr('取消')}
             </button>
           )}
           {results.length && !conflict ? (
             <button className="primary" disabled={!enabled || !total} onClick={() => void submit()}>
-              {undo ? '确认撤销 ' + total + ' 份写回' : '确认应用 ' + total + ' 份原件'}
+              {undo ? tr('确认撤销 {0} 份写回', total) : tr('确认应用 {0} 份原件', total)}
             </button>
           ) : (
             <button className="secondary" disabled={!enabled} onClick={() => void inspect()}>
-              {undo ? '核对 ' + count + ' 份撤销差异' : '核对 ' + count + ' 份原件'}
+              {undo ? tr('核对 {0} 份撤销差异', count) : tr('核对 {0} 份原件', count)}
             </button>
           )}
         </div>
@@ -574,7 +593,7 @@ export function EarlierOriginal({
   }
   return (
     <button className="secondary" disabled={busy} onClick={() => void load()}>
-      查看上次改稿
+      {tr('查看上次改稿')}
     </button>
   )
 }

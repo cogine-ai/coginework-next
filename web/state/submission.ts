@@ -1,3 +1,4 @@
+import { tr } from '../i18n/workspace.ts'
 import { recipeProblem } from '../../src/protocol/analysis.ts'
 import { useRef, useState } from 'react'
 import { type Action, envelope } from '../../src/protocol/envelope.ts'
@@ -50,7 +51,7 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
       notice('')
       if (out.cmd.action.kind === 'task.start' && receipt.taskId && !session.get().selected) {
         if (isBlank(current.current)) nav(receipt.taskId)
-        else toast('任务已发送，新输入已保留在草稿中')
+        else toast(tr('任务已发送，新输入已保留在草稿中'))
       }
       if (out.cmd.action.kind === 'run.revise') revise(undefined)
     },
@@ -83,15 +84,15 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
       active.revision !== revising.revision)
   const incompatible =
     draft.review && (local || direct)
-      ? '独立复核需要对话模型，请切换模型或取消复核。'
+      ? tr('独立复核需要对话模型，请切换模型或取消复核。')
       : draft.skill && !skill
-        ? '所选技能已变更或停用，请移除后重新选择。'
+        ? tr('所选技能已变更或停用，请移除后重新选择。')
         : draft.skill && local
-          ? '技能需要对话模型，请选择一个模型。'
+          ? tr('技能需要对话模型，请选择一个模型。')
           : draft.methodId && (!method?.enabled || method.agentId !== agent.id)
-            ? '所选方法已停用或不可用，请先移除。'
+            ? tr('所选方法已停用或不可用，请先移除。')
             : draft.methodRevision !== undefined && draft.methodRevision !== method?.revision
-              ? '已选方法有新版本，请重新选择后发送。'
+              ? tr('已选方法有新版本，请重新选择后发送。')
               : method?.recipe
                 ? attachmentCount(draft) || draft.text.trim()
                   ? recipeProblem(
@@ -102,7 +103,7 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
                     )
                   : ''
                 : local && method && !method.shortcut
-                  ? '此方法需要模型，请切换模型或移除方法。'
+                  ? tr('此方法需要模型，请切换模型或移除方法。')
                   : ''
   const ready =
     !stale &&
@@ -119,9 +120,10 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
       (!!revising && (editor.target ?? undefined) !== active?.required))
   async function submit() {
     if (!ready || engaged.current || ime.current || current.current !== draft) return
-    if (draft.text.trim().length > 64000) return notice('消息超过 64,000 个字符，请拆分或保存成文件。')
+    if (draft.text.trim().length > 64000)
+      return notice(tr('消息超过 64,000 个字符，请拆分或保存成文件。'))
     if (attachmentCount(draft) > 24 || draft.roots.length > 10)
-      return notice('每条消息最多添加 24 个文件和 10 个工作目录。')
+      return notice(tr('每条消息最多添加 24 个文件和 10 个工作目录。'))
     // Only preflight an explicit new send. A retry must keep the original immutable IDs.
     const sources = owner ? draft.files.filter((f) => f.rootId && f.path && !fixed.includes(f.id)) : []
     if (sources.length) {
@@ -157,7 +159,7 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
             ),
           )
           if (!focused.current || current.current !== draft || ime.current) {
-            if (focused.current) notice('草稿已经修改，请核对后重新发送。')
+            if (focused.current) notice(tr('草稿已经修改，请核对后重新发送。'))
             return
           }
         }
@@ -185,7 +187,7 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
     }
     let action: Action
     if (revising) {
-      if (!canRevise || !task) return notice('原运行已结束或无法改口，请改为发送新消息。')
+      if (!canRevise || !task) return notice(tr('原运行已结束或无法改口，请改为发送新消息。'))
       const { clearTarget, ...run } = revising
       action = {
         kind: 'run.revise',
@@ -202,7 +204,7 @@ export function useSubmission(editor: ComposerDraft, selecting: boolean) {
       draft: draft.pastes?.length ? { ...draft, files: attachments, pastes: undefined } : draft,
       time: Date.now(),
     }
-    if (!storage.reserve(out)) return notice('无法保存待发消息，请先清理本机存储空间。')
+    if (!storage.reserve(out)) return notice(tr('无法保存待发消息，请先清理本机存储空间。'))
     pin([])
     replace({ ...emptyDraft(draft.model), think: draft.think })
     void deliver(out)

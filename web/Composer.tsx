@@ -1,9 +1,10 @@
-import { describe } from '../src/protocol/analysis.ts'
+import { describe } from './i18n/tables.ts'
+import { methodTemplate, targetLabel } from './i18n/labels.ts'
+import { tr } from './i18n/workspace.ts'
 import { returnedReplies, discardReply, type Returned } from './state/replies.ts'
 import { lazy, useState, useEffect } from 'react'
 import { FileCheck2, Lightbulb, ChevronRight, FileUp, RotateCw, Undo2 } from 'lucide-react'
-import { deliverables, targets } from '../src/protocol/delivery.ts'
-import { templates } from '../src/protocol/shortcuts.ts'
+import { targets } from '../src/protocol/delivery.ts'
 import { useCompletions } from './CompletionList.tsx'
 import { useComposerDraft } from './state/composer.ts'
 import { useSubmission } from './state/submission.ts'
@@ -79,12 +80,12 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
       const original = current.current
       const text = [original.text, answer.text].filter(Boolean).join('\n')
       if (text.length > 64000) {
-        notice('合并后超过 64000 字，请先缩短草稿。')
+        notice(tr('合并后超过 64000 字，请先缩短草稿。'))
         return
       }
       const next = { ...original, text }
       if (!storage.update(next)) {
-        notice('草稿暂时无法保存，已保留未发送的回答。')
+        notice(tr('草稿暂时无法保存，已保留未发送的回答。'))
         return
       }
       current.current = next
@@ -95,18 +96,18 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
     keep((rows) => rows.filter((v) => v.id !== answer.id))
   }
   const placeholder = revising
-    ? '这一次，改成怎么做？'
+    ? tr('这一次，改成怎么做？')
     : active
-      ? '补充下一条消息…'
+      ? tr('补充下一条消息…')
       : method?.recipe
-        ? '添加一份新表，留空直接复算…'
+        ? tr('添加一份新表，留空直接复算…')
         : local && method?.shortcut
-          ? templates[method.shortcut].hint
+          ? methodTemplate(method.shortcut).hint
           : task
-            ? '继续这项工作…'
+            ? tr('继续这项工作…')
             : local
-              ? '添加文件，或选择下方示例开始…'
-              : '描述想完成的工作，或把文件拖到这里…'
+              ? tr('添加文件，或选择下方示例开始…')
+              : tr('描述想完成的工作，或把文件拖到这里…')
   return (
     <div className={task ? 'composer-dock' : 'launch'}>
       <div className="composer-wrap">
@@ -115,7 +116,7 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
             <References
               attach={(file) => {
                 if (attachmentCount(current.current) >= 24) {
-                  toast('一条消息最多附加 24 份资料')
+                  toast(tr('一条消息最多附加 24 份资料'))
                   return
                 }
                 attach([file])
@@ -127,12 +128,14 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
           </Deferred>
         )}
         {choosingTarget && (
-          <Dialog title="指定交付文件" close={() => chooseTarget(false)}>
+          <Dialog title={tr('指定交付文件')} close={() => chooseTarget(false)}>
             <div className="dialog-body">
               <p className="muted">
                 {revising
-                  ? '应用改口后，按新要求核对本轮生成的文件。之前的版本会保留。'
-                  : '只对本次发送生效。助手会检查新生成的文件。缺少指定原件时，工作会标记为未完成。'}
+                  ? tr('应用改口后，按新要求核对本轮生成的文件。之前的版本会保留。')
+                  : tr(
+                      '只对本次发送生效。助手会检查新生成的文件。缺少指定原件时，工作会标记为未完成。',
+                    )}
               </p>
               {targets.map((key) => (
                 <button
@@ -146,18 +149,18 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
                 >
                   <FileCheck2 />
                   <span>
-                    {deliverables[key].label}
+                    {targetLabel(key)}
                     <small>
                       {
                         {
-                          file: '任意可下载原件',
-                          workbook: '汇总与可复算明细 · XLSX',
-                          document: '笔记、报告或文本源文件',
-                          word: '排版好的文档 · DOCX',
-                          presentation: '分节幻灯片和表格 · PPTX',
-                          pdf: '填写原表单，保留可编辑字段',
-                          design: '可修改文字和图层的海报',
-                          cut: '可重开、替换素材的短片',
+                          file: tr('任意可下载原件'),
+                          workbook: tr('汇总与可复算明细 · XLSX'),
+                          document: tr('笔记、报告或文本源文件'),
+                          word: tr('排版好的文档 · DOCX'),
+                          presentation: tr('分节幻灯片和表格 · PPTX'),
+                          pdf: tr('填写原表单，保留可编辑字段'),
+                          design: tr('可修改文字和图层的海报'),
+                          cut: tr('可重开、替换素材的短片'),
                         }[key]
                       }
                     </small>
@@ -171,37 +174,37 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
           <Incoming
             append={(item, refs) => {
               if (!focused.current || uploading || engaged.current)
-                throw Error('输入框忙，请稍后重试。')
+                throw Error(tr('输入框忙，请稍后重试。'))
               const original = current.current
               if (original.shared?.includes(item.id)) return
               const text = [original.text, item.text].filter(Boolean).join('\n')
               const files = [...new Map([...original.files, ...refs].map((r) => [r.id, r])).values()]
               if (text.length > 64000 || files.length + (original.pastes?.length ?? 0) > 24)
-                throw Error('加入后会超过 24 个文件或 64000 字，请换一个草稿。')
+                throw Error(tr('加入后会超过 24 个文件或 64000 字，请换一个草稿。'))
               const next = {
                 ...original,
                 text,
                 files,
                 shared: [...(original.shared ?? []), item.id].slice(-32),
               }
-              if (!storage.update(next)) throw Error('本页存储空间不足，草稿暂时无法保存。')
+              if (!storage.update(next)) throw Error(tr('本页存储空间不足，草稿暂时无法保存。'))
               current.current = next
               setDraft(next)
             }}
           />
         )}
         {task && latest && !revising && (
-          <section className="returned-reply" aria-label="未发送的回答">
+          <section className="returned-reply" aria-label={tr('未发送的回答')}>
             <strong>
-              问题已关闭 · 回答未发送{unsent.length > 1 ? '（' + unsent.length + '）' : ''}
+              {tr('问题已关闭 · 回答未发送{0}', unsent.length > 1 ? tr('（{0}）', unsent.length) : '')}
             </strong>
             <p>{latest.text}</p>
             <div className="actions">
               <button className="quiet" disabled={!!sending} onClick={() => recover(latest, false)}>
-                丢弃回答
+                {tr('丢弃回答')}
               </button>
               <button className="secondary" disabled={!!sending} onClick={() => recover(latest, true)}>
-                {draft.text ? '追加到草稿' : '放回输入框'}
+                {draft.text ? tr('追加到草稿') : tr('放回输入框')}
               </button>
             </div>
           </section>
@@ -210,7 +213,7 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
         {!task && (
           <div className="launch-title">
             <Mark />
-            <h1>今天想完成什么？</h1>
+            <h1>{tr('今天想完成什么？')}</h1>
           </div>
         )}
         {pending.map((p) => (
@@ -222,14 +225,14 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
               <>
                 <button onClick={() => void deliver(p)} disabled={!!sending || !online}>
                   <RotateCw />
-                  重试原消息
+                  {tr('重试原消息')}
                 </button>
                 <button
                   disabled={!isBlank(draft) || !!sending || !online}
                   onClick={() => void deliver(p, true)}
                 >
                   <Undo2 />
-                  恢复草稿
+                  {tr('恢复草稿')}
                 </button>
               </>
             )}
@@ -237,12 +240,13 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
         ))}
         {stale && (
           <div role="alert" className="composer-error">
-            原运行已变化，草稿保留。<button onClick={() => revise(undefined)}>改为新消息</button>
+            {tr('原运行已变化，草稿保留。')}
+            <button onClick={() => revise(undefined)}>{tr('改为新消息')}</button>
           </div>
         )}
         {(problem || !model || incompatible) && (
           <p role="alert" className="composer-error">
-            {problem || incompatible || '已选模型不可用，请重新选择。'}
+            {problem || incompatible || tr('已选模型不可用，请重新选择。')}
           </p>
         )}
         <div
@@ -265,7 +269,7 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
           {drag && (
             <div className="drop">
               <FileUp />
-              松开以添加文件
+              {tr('松开以添加文件')}
             </div>
           )}
           {!!(
@@ -278,15 +282,15 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
           ) && <DraftAttachments editor={editor} />}
           {method?.recipe && (
             <div className="draft-recipe">
-              {direct ? '本机复算' : '按新要求调整'} · {describe(method.recipe)}
-              {!method.recipe.filters?.length && ' · 包括全部记录'}
+              {direct ? tr('本机复算') : tr('按新要求调整')} · {describe(method.recipe)}
+              {!method.recipe.filters?.length && tr(' · 包括全部记录')}
             </div>
           )}
           {choices.menu}
           <textarea
             ref={field}
             {...choices.input}
-            aria-label="工作要求"
+            aria-label={tr('工作要求')}
             rows={1}
             value={draft.text}
             placeholder={placeholder}
@@ -332,17 +336,17 @@ export function Composer({ sourcesOpen }: { sourcesOpen: boolean }) {
             <div className="composer-hint">
               <Lightbulb />
               {direct && !local
-                ? '本次使用本地工具，下次继续使用所选模型。'
+                ? tr('本次使用本地工具，下次继续使用所选模型。')
                 : local
-                  ? '当前使用本地工具。选择模型后可以自由提问。'
-                  : '按 Enter 发送，Shift + Enter 换行。'}
+                  ? tr('当前使用本地工具。选择模型后可以自由提问。')
+                  : tr('按 Enter 发送，Shift + Enter 换行。')}
             </div>
           ))}
         {!task && home.canConfigureModels && home.models.length === 1 && (
           <div className="model-intro">
-            <span>自由提问或使用智能助手</span>
+            <span>{tr('自由提问或使用智能助手')}</span>
             <button className="quiet" onClick={() => modal('models')}>
-              连接模型
+              {tr('连接模型')}
               <ChevronRight />
             </button>
           </div>

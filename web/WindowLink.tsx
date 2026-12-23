@@ -1,3 +1,4 @@
+import { tr } from './i18n/devices.ts'
 import { useEffect } from 'react'
 import { Monitor, X } from 'lucide-react'
 import { useDesk } from './context.ts'
@@ -19,13 +20,13 @@ export function WindowLink() {
   if (!state) return null
   const current = state.armed === (item?.task.id ?? 'new')
   return (
-    <section className="window-link" aria-label="已连接窗口">
+    <section className="window-link" aria-label={tr('已连接窗口')}>
       <Monitor size={16} />
       <span className="ellipsis" title={state.label}>
         {state.label}
       </span>
       {state.handoff ? (
-        <strong>请处理后在对话中交还</strong>
+        <strong>{tr('请处理后在对话中交还')}</strong>
       ) : (
         <>
           {!state.paused && !item?.task.active && (
@@ -33,18 +34,18 @@ export function WindowLink() {
               className={current ? 'secondary' : 'primary'}
               onClick={() => (current ? usedWindow(state.lease) : armWindow(item?.task.id))}
             >
-              {current ? '下一条已附上 · 取消' : '附到下一条消息'}
+              {current ? tr('下一条已附上 · 取消') : tr('附到下一条消息')}
             </button>
           )}
           <button
             className="quiet"
             onClick={() => void pauseWindow(!state.paused).catch((e) => toast(message(e)))}
           >
-            {state.paused ? '交回助手' : '我来接管'}
+            {state.paused ? tr('交回助手') : tr('我来接管')}
           </button>
         </>
       )}
-      <button className="quiet" aria-label="断开窗口" onClick={detachWindow}>
+      <button className="quiet" aria-label={tr('断开窗口')} onClick={detachWindow}>
         <X size={16} />
       </button>
     </section>

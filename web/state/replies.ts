@@ -1,3 +1,4 @@
+import { tr } from '../i18n/workspace.ts'
 import type { Home, Request, Turn } from '../../src/protocol/views.ts'
 import { openQuestion } from '../../src/protocol/decisions.ts'
 import { read, save, scope } from './drafts.ts'
@@ -15,7 +16,7 @@ function format(q: Request, drafts: ReplyDraft[]) {
   return drafts
     .map((draft, i) => {
       if (!draft || !Array.isArray(draft.selected) || typeof draft.text !== 'string') return ''
-      const content = [...draft.selected, ...(draft.text.trim() ? [draft.text] : [])].join('、')
+      const content = [...draft.selected, ...(draft.text.trim() ? [draft.text] : [])].join(tr('、'))
       const label = q.fields?.[i]?.prompt
       return content && label ? label + ' · ' + content : content
     })

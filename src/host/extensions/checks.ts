@@ -255,6 +255,9 @@ export function checkWrite(
     return scalar(field(record, side.field), side.read + '.' + side.field)
   }
   const lines: string[] = []
+  // Keep connector-defined labels, units and observed values verbatim. Only
+  // the comparison itself is host text.
+  const englishLines: string[] = []
   for (const rule of rules) {
     if ('after' in rule) {
       const tool = rule.left.read
@@ -275,8 +278,11 @@ export function checkWrite(
         (before === null || ['string', 'boolean', 'number'].includes(typeof before)) &&
         String(before).length <= 160 &&
         String(after).length <= 160
-      )
-        lines.push(rule.label + ' · ' + JSON.stringify(before) + ' → ' + JSON.stringify(after))
+      ) {
+        const line = rule.label + ' · ' + JSON.stringify(before) + ' → ' + JSON.stringify(after)
+        lines.push(line)
+        englishLines.push(line)
+      }
       expected.fields.push({
         field: rule.left.field,
         hash: digest(stable(after)),
@@ -311,6 +317,17 @@ export function checkWrite(
       )
     }
     lines.push(line)
+    englishLines.push(
+      rule.label +
+        ' ' +
+        left +
+        unit +
+        ', requires ' +
+        { eq: 'exactly', gte: 'at least', lte: 'at most' }[rule.op] +
+        ' ' +
+        right +
+        unit,
+    )
   }
   if (expected) {
     const versions = new Set<string>()
@@ -337,7 +354,7 @@ export function checkWrite(
     }
     expected.intent = purpose(args, versions)
   }
-  return { lines, expected, checkedSources, targets: [...targets] }
+  return { lines, englishLines, expected, checkedSources, targets: [...targets] }
 }
 
 // Only the exact original query, against the same server and tool definition

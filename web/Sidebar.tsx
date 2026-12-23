@@ -1,3 +1,5 @@
+import { requestLabel, deliveryLabel } from './i18n/receipts.ts'
+import { tr } from './i18n/workspace.ts'
 import { useState, useEffect } from 'react'
 import {
   SquarePen,
@@ -18,9 +20,7 @@ import {
   GitBranch,
   FileClock,
 } from 'lucide-react'
-import { requestLabel } from '../src/protocol/decisions.ts'
 import { useDesk } from './context.ts'
-import { deliveryLabel } from '../src/protocol/outcome.ts'
 import { Brand, IconButton, Menu, shortTime, statusName } from './ui.tsx'
 import type { Task } from '../src/protocol/views.ts'
 import { client, message } from './state/session.ts'
@@ -32,7 +32,7 @@ function Row({ task }: { task: Task }) {
       ? home.activity?.rows.find((row) => row.taskId === task.id && row.requestId)
       : undefined
   const caption = deliveryLabel(task)
-  const status = decision ? requestLabel(home, decision) : statusName[task.status]
+  const status = decision ? requestLabel(home, decision) : tr(statusName[task.status])
   return (
     <div className={'nav-row ' + (task.id === selected ? 'current' : '')}>
       <button
@@ -76,18 +76,18 @@ function Row({ task }: { task: Task }) {
       {canEdit && (
         <Menu
           className="icon-btn row-actions"
-          label={task.title + '的操作'}
+          label={tr('{0}的操作', task.title)}
           items={[
             {
-              label: task.pinned ? '取消置顶' : '置顶',
+              label: task.pinned ? tr('取消置顶') : tr('置顶'),
               icon: task.pinned ? <PinOff /> : <Pin />,
               action: () => act({ kind: 'task.update', taskId: task.id, pinned: !task.pinned }),
             },
             {
-              label: '归档',
+              label: tr('归档'),
               icon: <Archive />,
               disabled: !!task.active,
-              action: () => act({ kind: 'task.update', taskId: task.id, archived: true }, '已归档'),
+              action: () => act({ kind: 'task.update', taskId: task.id, archived: true }, tr('已归档')),
             },
           ]}
         >
@@ -151,43 +151,46 @@ export function Sidebar({ toggle }: { toggle: () => void }) {
       ? '⌘'
       : 'Ctrl'
   return (
-    <aside className="sidebar" aria-label="工作导航">
+    <aside className="sidebar" aria-label={tr('工作导航')}>
       <header className="bar side-head">
         <button className="brand-btn" onClick={() => nav()}>
           <Brand />
         </button>
         <span className="push" />
-        <IconButton label="收起侧栏" onClick={toggle}>
+        <IconButton label={tr('收起侧栏')} onClick={toggle}>
           <PanelLeft />
         </IconButton>
       </header>
       <nav className="nav-actions">
-        <button aria-label="新建任务" className="new-task" onClick={() => nav()}>
+        <button aria-label={tr('新建任务')} className="new-task" onClick={() => nav()}>
           <SquarePen />
-          新建任务<kbd>⇧ {key} O</kbd>
+          {tr('新建任务')}
+          <kbd>⇧ {key} O</kbd>
         </button>
-        <button aria-label="搜索任务" onClick={() => modal('search')}>
+        <button aria-label={tr('搜索任务')} onClick={() => modal('search')}>
           <Search />
-          搜索任务<kbd>{key} K</kbd>
+          {tr('搜索任务')}
+          <kbd>{key} K</kbd>
         </button>
         {owner && (
           <>
             <button onClick={() => modal('agents')}>
               <Compass />
-              我的助手
+              {tr('我的助手')}
             </button>
             <button onClick={() => modal('methods')}>
               <Library />
-              方法库
+              {tr('方法库')}
             </button>
             <button onClick={() => modal('schedules')}>
               <CalendarClock />
-              工作计划
+              {tr('工作计划')}
             </button>
             {home.channels && (home.channels.configured || home.channels.routes.length > 0) && (
               <button onClick={() => modal('channels')}>
                 <Send />
-                渠道投递{home.channels.attention && <small className="danger">待核对</small>}
+                {tr('渠道投递')}
+                {home.channels.attention && <small className="danger">{tr('待核对')}</small>}
               </button>
             )}
           </>
@@ -198,7 +201,7 @@ export function Sidebar({ toggle }: { toggle: () => void }) {
           <>
             <h3>
               <Pin size={13} />
-              置顶
+              {tr('置顶')}
             </h3>
             {pins.map((t) => (
               <Row key={t.id} task={t} />
@@ -207,10 +210,10 @@ export function Sidebar({ toggle }: { toggle: () => void }) {
         )}
         <div className="nav-section">
           <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
-            最近任务
+            {tr('最近任务')}
             <ChevronDown size={13} style={{ transform: collapsed ? 'rotate(-90deg)' : undefined }} />
           </button>
-          <IconButton label="已归档" onClick={() => modal('archive')}>
+          <IconButton label={tr('已归档')} onClick={() => modal('archive')}>
             <ArchiveRestore size={14} />
           </IconButton>
         </div>
@@ -220,12 +223,12 @@ export function Sidebar({ toggle }: { toggle: () => void }) {
               <Row key={t.id} task={t} />
             ))}
             {!recent.length && !more && (
-              <p className="nav-empty">{pins.length ? '没有其他任务' : '新任务会显示在这里'}</p>
+              <p className="nav-empty">{pins.length ? tr('没有其他任务') : tr('新任务会显示在这里')}</p>
             )}
-            {home.hasMore && !scoped && <p className="nav-empty">正在读取…</p>}
+            {home.hasMore && !scoped && <p className="nav-empty">{tr('正在读取…')}</p>}
             {more && scoped && (
               <button className="nav-more" onClick={next} disabled={busy}>
-                {busy ? '正在读取…' : '加载更多'}
+                {busy ? tr('正在读取…') : tr('加载更多')}
               </button>
             )}
           </>
@@ -235,16 +238,16 @@ export function Sidebar({ toggle }: { toggle: () => void }) {
         {owner && (
           <button onClick={() => modal('extensions')}>
             <Blocks />
-            扩展
+            {tr('扩展')}
           </button>
         )}
-        <button aria-label="设置" onClick={() => modal('settings')}>
+        <button aria-label={tr('设置')} onClick={() => modal('settings')}>
           <Settings2 />
-          设置
+          {tr('设置')}
           <span className="push" />
           <span title={home.name} className="host-label">
             <i className={'online-dot ' + (online ? '' : 'offline')} />
-            {online ? (owner ? '本机' : '已连接') : '已离线'}
+            {online ? (owner ? tr('本机') : tr('已连接')) : tr('已离线')}
           </span>
         </button>
       </footer>

@@ -226,6 +226,17 @@ export function checkConcurrentEdit(work: Work, job: Job, args: Record<string, u
       return {
         kind: 'question' as const,
         title: '保留「' + file.name + '」第 ' + file.version + ' 版，是否另存建议？',
+        translations: {
+          en: {
+            title: 'Keep “' + file.name + '” v' + file.version + ' and save the suggestion separately?',
+            detail:
+              'The assistant read v' +
+              base.version +
+              '. Regenerating the document could lose edits, comments or formatting. The original will be kept.\n\nSuggestion\n' +
+              parsed.data.slice(0, 960) +
+              (parsed.data.length > 960 ? '…' : ''),
+          },
+        },
         detail:
           '助手读取了第 ' +
           base.version +
@@ -245,15 +256,31 @@ export function checkConcurrentEdit(work: Work, job: Job, args: Record<string, u
     )
     if (plan.merged !== undefined) return
     const { file, base, latest, text, proposed } = plan
+    const current = changedText(text, latest)
+    const suggestion = changedText(text, proposed)
     return {
       kind: 'question' as const,
+      translations: {
+        en: {
+          title: 'Overlapping changes in “' + file.name + '”. Kept v' + file.version + '.',
+          detail: [
+            'The assistant read v' +
+              base.version +
+              '. The copy only includes suggestions based on that version.',
+            'Current draft',
+            current,
+            'Assistant’s suggestion',
+            suggestion,
+          ].join('\n'),
+        },
+      },
       title: '「' + file.name + '」同一位置有改动，已保留第 ' + file.version + ' 版',
       detail: [
         '助手读取了第 ' + base.version + ' 版。副本仅包含基于该版的建议。',
         '当前稿',
-        changedText(text, latest),
+        current,
         '助手建议',
-        changedText(text, proposed),
+        suggestion,
       ].join('\n'),
       options: ['保留当前稿', '另存建议副本'],
     }

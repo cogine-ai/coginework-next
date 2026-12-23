@@ -15,6 +15,8 @@ We welcome bug reports, examples, documentation and code in English or Chinese. 
 
 Work on a branch from `main`. Keep each pull request focused on one observable improvement. If it changes the wire protocol or stored data, please describe how existing clients or workspaces would recover. The [code map](docs/architecture.en.md#where-to-make-a-change) points to the main boundaries.
 
+For interface changes, keep English and Simplified Chinese together. Add the text to the relevant catalog in [web/i18n](web/i18n/) and call its typed `tr` helper when rendering. Pass filenames and other dynamic values as arguments. Keep protocol identifiers, model output and user text intact. [Language tests](e2e/language.spec.ts) cover switching with work in progress.
+
 Run these commands from the repository root with Node.js 24.24.0 and npm.
 
 ```sh

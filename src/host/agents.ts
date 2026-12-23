@@ -1,3 +1,4 @@
+import { defaultAssistant } from '../protocol/builtins.ts'
 import { correctionText } from '../protocol/revisions.ts'
 import { limitedPreference } from '../protocol/memory.ts'
 import { editConditions, saveCondition } from './preferences.ts'
@@ -16,10 +17,10 @@ export function seedAgent(db: Store) {
 export function defaultAgent(): Agent {
   return {
     id: 'default',
-    name: '小知',
+    name: defaultAssistant.name,
     revision: 1,
     color: 'iris',
-    instructions: '用自然、简洁的中文协助用户完成工作。保留关键依据，主动检查成果。',
+    instructions: defaultAssistant.instructions,
     memory: '',
     archived: false,
   }

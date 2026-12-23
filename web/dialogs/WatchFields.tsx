@@ -1,13 +1,9 @@
+import { comparisonLabel, exampleLabel, watchLabel, watchSummary } from '../i18n/tables.ts'
+import { tr } from '../i18n/dialogs.ts'
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import { operators, relation, type Predicate } from '../../src/protocol/analysis.ts'
-import {
-  exampleLabel,
-  watchLabel,
-  watchSummary,
-  type Watch,
-  type WatchPreview,
-} from '../../src/protocol/watch.ts'
+import { operators, type Predicate } from '../../src/protocol/analysis.ts'
+import { type Watch, type WatchPreview } from '../../src/protocol/watch.ts'
 import type { Schedule } from '../../src/protocol/views.ts'
 import { client, message } from '../state/session.ts'
 import { IconButton } from '../ui.tsx'
@@ -66,7 +62,7 @@ export function WatchFields({
   if (!rule)
     return (
       <button type="button" className="secondary" onClick={() => set({ key: '', where: [] })}>
-        只在特定记录变化时执行
+        {tr('只在特定记录变化时执行')}
       </button>
     )
   const columns = result?.columns ?? []
@@ -74,17 +70,17 @@ export function WatchFields({
   const change = (i: number, patch: Partial<Predicate>) =>
     set({ ...rule, where: rule.where.map((f, j) => (i === j ? { ...f, ...patch } : f)) })
   return (
-    <section aria-label="观察记录" className="watch-fields">
+    <section aria-label={tr('观察记录')} className="watch-fields">
       <div className="line">
-        <strong>按记录判断</strong>
+        <strong>{tr('按记录判断')}</strong>
         <span className="push" />
         <button type="button" className="quiet" onClick={() => set(undefined)}>
-          改回整份文件
+          {tr('改回整份文件')}
         </button>
       </div>
       <div className="fields">
         <label className="field">
-          唯一编号列
+          {tr('唯一编号列')}
           <select
             required
             value={rule.key}
@@ -100,47 +96,47 @@ export function WatchFields({
           </select>
         </label>
         <label className="field">
-          触发时机
+          {tr('触发时机')}
           <select
             value={rule.event ?? 'match'}
             onChange={(e) =>
               set({ ...rule, event: e.target.value === 'leave' ? 'leave' : 'match', fields: undefined })
             }
           >
-            <option value="match">新符合条件</option>
-            <option value="leave">不再符合或消失</option>
+            <option value="match">{tr('新符合条件')}</option>
+            <option value="leave">{tr('不再符合或消失')}</option>
           </select>
         </label>
       </div>
       {rule.where.map((f, i) => (
         <div className="watch-filter" key={i}>
           <select
-            aria-label={'判断列 ' + (i + 1)}
+            aria-label={tr('判断列 {0}', i + 1)}
             value={f.column}
             onChange={(e) => change(i, { column: e.target.value })}
           >
             {options}
           </select>
           <select
-            aria-label={'比较方式 ' + (i + 1)}
+            aria-label={tr('比较方式 {0}', i + 1)}
             value={f.op}
             onChange={(e) => change(i, { op: e.target.value as Predicate['op'] })}
           >
             {operators.map((op) => (
               <option value={op} key={op}>
-                {relation[op]}
+                {comparisonLabel(op)}
               </option>
             ))}
           </select>
           <input
-            aria-label={'条件值 ' + (i + 1)}
+            aria-label={tr('条件值 {0}', i + 1)}
             value={f.value}
-            placeholder="值"
+            placeholder={tr('值')}
             maxLength={200}
             onChange={(e) => change(i, { value: e.target.value })}
           />
           <IconButton
-            label={'移除条件 ' + (i + 1)}
+            label={tr('移除条件 {0}', i + 1)}
             onClick={() => set({ ...rule, where: rule.where.filter((_, j) => j !== i) })}
           >
             <X />
@@ -168,14 +164,17 @@ export function WatchFields({
             })
           }
         >
-          添加条件
+          {tr('添加条件')}
         </button>
-        {rule.where.length > 1 && <small>需同时满足</small>}
+        {rule.where.length > 1 && <small>{tr('需同时满足')}</small>}
       </div>
       {rule.event !== 'leave' && columns.length > 1 && (
         <details>
           <summary>
-            符合条件后也跟踪指定列的变化{rule.fields?.length ? ' · ' + rule.fields.length : ''}
+            {tr(
+              '符合条件后也跟踪指定列的变化{0}',
+              rule.fields?.length ? ' · ' + rule.fields.length : '',
+            )}
           </summary>
           <div className="watch-tracked">
             {columns
@@ -203,7 +202,7 @@ export function WatchFields({
       )}
       {rule.key && <span>{watchLabel(rule)}</span>}
       {loading ? (
-        <small aria-live="polite">正在读取样本…</small>
+        <small aria-live="polite">{tr('正在读取样本…')}</small>
       ) : problem ? (
         <p className="error" role="alert">
           {problem}
@@ -215,15 +214,19 @@ export function WatchFields({
             <span key={e.key}>{exampleLabel(e)}</span>
           ))}
           <small>
-            调整行序和无关列不会启动任务。
-            {rule.event === 'leave' ? '任务只收到离开的编号。' : '任务只收到命中的行。'}
+            {tr(
+              '调整行序和无关列不会启动任务。{0}',
+              rule.event === 'leave' ? tr('任务只收到离开的编号。') : tr('任务只收到命中的行。'),
+            )}
           </small>
         </div>
       ) : (
-        <span>{result && result.count === 0 ? '当前没有数据行，先记录表头。' : '正在读取样本…'}</span>
+        <span>
+          {result && result.count === 0 ? tr('当前没有数据行，先记录表头。') : tr('正在读取样本…')}
+        </span>
       )}
       <button type="button" className="quiet" onClick={() => refresh((n) => n + 1)}>
-        重新核对样本
+        {tr('重新核对样本')}
       </button>
     </section>
   )

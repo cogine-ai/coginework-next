@@ -1,3 +1,4 @@
+import { tr } from '../i18n/workspace.ts'
 import { useEffect, useRef, useState } from 'react'
 import { RemoteError } from '../../src/protocol/client.ts'
 import type { Receipt } from '../../src/protocol/commands.ts'
@@ -85,7 +86,7 @@ export function useOutbox({ storage, online, notice, accepted, restore }: Props)
           storage.pending().some((p) => p.cmd.commandId === id)
         ) {
           if (callbacks.current.restore(out)) storage.settle(id)
-          else notice('旧请求已撤回。请保留或发送当前内容，再恢复这条草稿。')
+          else notice(tr('旧请求已撤回。请保留或发送当前内容，再恢复这条草稿。'))
         }
         return
       }

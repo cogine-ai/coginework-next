@@ -1,3 +1,4 @@
+import { englishCommand } from '../../protocol/shortcuts.ts'
 import type { ActionOf } from '../../protocol/commands.ts'
 import {
   canvasSchema,
@@ -63,6 +64,13 @@ export function makePoster(
       .replace(/[\\/:*?"<>|]/g, '-')
       .slice(0, 32) || '海报') + '.cw.json'
   const artifact = savePoster(work, job, doc, name)
+  const turn = work.current(job)
+  if (englishCommand(turn, '海报'))
+    return (
+      'Created “' +
+      (refs.length ? artifact.name.replace(/\.json$/, '.zip') : artifact.name) +
+      '”. Edit individual layers and export as PNG or SVG.'
+    )
   return (
     '已创建「' +
     (refs.length ? artifact.name.replace(/\.json$/, '.zip') : artifact.name) +

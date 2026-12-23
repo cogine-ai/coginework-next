@@ -1,3 +1,6 @@
+import { translation } from '../i18n/language.ts'
+import { stateLabel } from '../i18n/receipts.ts'
+import { tr } from '../i18n/files.ts'
 import { useDesk } from '../context.ts'
 import { scope } from '../state/drafts.ts'
 import { pageJournal } from './page-progress.ts'
@@ -9,33 +12,36 @@ import { mountPage } from './page-frame.ts'
 
 function TrialRecord({ trial }: { trial: PageTrial }) {
   if (trial.state === 'opened') return null
-  const pending = trial.pending && <span> · 尚需核对 {trial.pending}</span>
+  const pending = trial.pending && <span>{tr(' · 尚需核对 {0}', trial.pending)}</span>
   const observation = trial.sample ? (
     <span>
-      {' '}
-      · 操作前「{trial.sample.before}」，操作后「{trial.sample.after}」
-      {trial.sample.onReopen !== undefined && <>，重新打开后「{trial.sample.onReopen}」</>}
+      {tr(' · 操作前「{0}」，操作后「{1}」', trial.sample.before, trial.sample.after)}
+      {trial.sample.onReopen !== undefined && <>{tr('，重新打开后「{0}」', trial.sample.onReopen)}</>}
     </span>
   ) : trial.observed ? (
-    <span> · 试用时看到「{trial.observed}」</span>
+    <span>{tr(' · 试用时看到「{0}」', trial.observed)}</span>
   ) : null
   // The generating client may have been headless. Its old connection state
   // says nothing about the reader who is now looking at this edition.
   if (trial.state === 'unavailable') {
     return (
       <details className="page-check">
-        <summary>上次自动试用未完成{pending}</summary>
-        当时的提示 <q>{trial.detail}</q>
+        <summary>
+          {tr('上次自动试用未完成')}
+          {pending}
+        </summary>
+        {tr('当时的提示 ')}
+        <q>{stateLabel(trial.detail)}</q>
         {observation}
       </details>
     )
   }
   const label =
     trial.state === 'passed'
-      ? '试用通过'
+      ? tr('试用通过')
       : trial.state === 'observed'
-        ? '已操作，尚未核对'
-        : '试用遇到问题'
+        ? tr('已操作，尚未核对')
+        : tr('试用遇到问题')
   return (
     <small className="page-check">
       {label} · {trial.detail}
@@ -57,7 +63,19 @@ export function Interactive({
   const [pending, confirm] = useState(false)
   const [load, reload] = useState(0)
   const [error, warn] = useState('')
-  const [progress, report] = useState('正在打开…')
+  // Store progress as a message key (or the resumed version), not its rendered
+  // text. A locale change must never reopen the page or restart its journal.
+  const [progress, report] = useState<
+    | '正在打开…'
+    | '请核对上版进度'
+    | '正在保存…'
+    | '进度未保存'
+    | '页面需要检查'
+    | '进度读取失败'
+    | '已保存个人进度'
+    | '仅保存本页的个人进度'
+    | number
+  >('正在打开…')
   const [saving, busy] = useState(false)
   const [saved, remember] = useState(false)
   const [checkpoint, stamp] = useState(0)
@@ -72,13 +90,7 @@ export function Interactive({
     const show = (entries: PageEntries, from?: number) => {
       if (!alive()) return
       remember(entries.length > 0)
-      report(
-        from
-          ? '已接续第 ' + from + ' 版 · 已保存个人进度'
-          : entries.length
-            ? '已保存个人进度'
-            : '仅保存本页的个人进度',
-      )
+      report(from ?? (entries.length ? '已保存个人进度' : '仅保存本页的个人进度'))
     }
     warn('')
     offer(undefined)
@@ -165,20 +177,26 @@ export function Interactive({
   return (
     <section className="interactive-page">
       <div className="page-options" data-saved-revision={checkpoint}>
-        <span role="status">{source ? 'HTML 源码' : progress}</span>
+        <span role="status">
+          {source
+            ? tr('HTML 源码')
+            : typeof progress === 'number'
+              ? tr('已接续第 {0} 版 · 已保存个人进度', progress)
+              : tr(progress)}
+        </span>
         {!source && saved && !pending && (
           <button className="quiet" disabled={saving} onClick={() => confirm(true)}>
             <RotateCcw />
-            重置
+            {tr('重置')}
           </button>
         )}
         {pending && !source ? (
           <>
             <button className="quiet" disabled={saving} onClick={() => confirm(false)}>
-              取消
+              {tr('取消')}
             </button>
             <button className="quiet" disabled={saving} onClick={() => void clear()}>
-              清空本版进度
+              {tr('清空本版进度')}
             </button>
           </>
         ) : (
@@ -186,12 +204,12 @@ export function Interactive({
             {source ? (
               <>
                 <Play />
-                运行
+                {tr('运行')}
               </>
             ) : (
               <>
                 <CodeXml />
-                源码
+                {tr('源码')}
               </>
             )}
           </button>
@@ -202,21 +220,21 @@ export function Interactive({
         <div role="alert" className="page-warning">
           {error}{' '}
           <button className="quiet" disabled={saving} onClick={() => reload((n) => n + 1)}>
-            重新打开
+            {tr('重新打开')}
           </button>
         </div>
       )}
       {!source && carry && (
-        <div role="group" aria-label="接续个人进度" className="page-carry">
-          <strong>沿用第 {carry.from} 版的进度吗？</strong>
-          <p>{carry.detail}</p>
-          <p>沿用会复制原值，不做换算。旧版保留独立记录。</p>
+        <div role="group" aria-label={tr('接续个人进度')} className="page-carry">
+          <strong>{tr('沿用第 {0} 版的进度吗？', carry.from)}</strong>
+          <p>{translation(carry)?.detail ?? carry.detail}</p>
+          <p>{tr('沿用会复制原值，不做换算。旧版保留独立记录。')}</p>
           <div className="actions">
             <button className="secondary" disabled={saving} onClick={() => void decide('empty')}>
-              本版从头开始
+              {tr('本版从头开始')}
             </button>
             <button className="quiet" disabled={saving} onClick={() => void decide('copy')}>
-              {carry.rename ? '确认对应并沿用原值' : '确认沿用原值'}
+              {carry.rename ? tr('确认对应并沿用原值') : tr('确认沿用原值')}
             </button>
           </div>
         </div>

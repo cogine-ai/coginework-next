@@ -1,3 +1,4 @@
+import { englishOriginalProblem } from './text-file.ts'
 import type {
   ActionReceipt,
   Turn,
@@ -123,7 +124,9 @@ export function originalRemaining(target: OriginalTarget): Remaining | undefined
     (target.stage === 'draft' && target.allowCopy)
   )
     return
-  const name = target.source?.path ?? target.path ?? target.source?.name ?? '指定原件'
+  const filename = target.source?.path ?? target.path ?? target.source?.name
+  const name = filename ?? '指定原件'
+  const original = filename ?? 'Original file'
   if (target.unavailable)
     return {
       kind: 'edit',
@@ -133,22 +136,53 @@ export function originalRemaining(target: OriginalTarget): Remaining | undefined
         ' · ' +
         target.unavailable +
         (target.artifactId ? '原件未动，请决定是否只收这份副本。' : '原件未动。可先确认是否接受副本。'),
+      translations: {
+        en: {
+          detail:
+            original +
+            ' · ' +
+            englishOriginalProblem(target.unavailable) +
+            (target.artifactId
+              ? ' Original unchanged. Decide whether to accept just this copy.'
+              : ' Original unchanged. You can accept a copy instead.'),
+        },
+      },
     }
   if (target.stage === 'missing' && target.unread)
     return {
       kind: 'edit',
       reference: target.source?.id ?? target.pendingId,
       detail: name + ' · 尚未读取原件，请核对路径后续办。',
+      translations: {
+        en: { detail: original + ' · Original not read yet. Check the path before resuming.' },
+      },
     }
   if (target.stage === 'missing' && !target.source?.rootId)
     return {
       kind: 'edit',
       reference: target.source?.id ?? target.pendingId,
       detail: name + ' · 尚未连接原件。请添加工作目录并选择要修改的原文件。',
+      translations: {
+        en: {
+          detail:
+            original + ' · Original not connected. Add its working folder and select the file to edit.',
+        },
+      },
     }
   return {
     kind: 'edit',
     reference: target.source?.id,
+    translations: {
+      en: {
+        detail:
+          original +
+          (target.stage === 'missing'
+            ? ' · No draft yet. Confirm and reread the original.'
+            : target.stage === 'undone'
+              ? ' · Update undone. Original restored.'
+              : ' · Draft ready to apply to the original.'),
+      },
+    },
     detail:
       name +
       (target.stage === 'missing'
@@ -179,7 +213,13 @@ const originalLabels: Record<OriginalReceipt['stage'], string> = {
   draft: '改稿已备好，原件待应用',
 }
 
-export function deliveryLabel(task: Pick<Task, 'status' | 'outcome'>) {
+export function deliveryLabel(
+  task: Pick<Task, 'status' | 'outcome'>,
+  counts = {
+    open: (n: number) => n + ' 份原件待核对',
+    processed: (n: number) => n + ' 份文件已处理',
+  },
+) {
   const { status, outcome } = task
   if (status === 'pending') return '外部服务排队中'
   if (status === 'unconfirmed') return '外部操作待核对'
@@ -195,15 +235,30 @@ export function deliveryLabel(task: Pick<Task, 'status' | 'outcome'>) {
     if (!files.length || outcome?.remaining.some((r) => r.kind !== 'edit')) return '工作部分完成'
     const open = files.filter((f) => ['missing', 'undone', 'draft'].includes(f.stage))
     if (!open.length) return '工作部分完成'
-    return open.length > 1 ? open.length + ' 份原件待核对' : originalLabels[open[0]!.stage]
+    return open.length > 1 ? counts.open(open.length) : originalLabels[open[0]!.stage]
   }
   if (!files.length) return
   return files.every((f) => f.stage === files[0]!.stage)
     ? originalLabels[files[0]!.stage]
-    : files.length + ' 份文件已处理'
+    : counts.processed(files.length)
 }
 
-export function outputDetail(f: import('./views.ts').ExpectedFile) {
+export function outputDetail(f: import('./views.ts').ExpectedFile, language: 'zh-CN' | 'en' = 'zh-CN') {
+  if (language === 'en') {
+    if (f.awaitingEvidence) return f.name + ' · Waiting for evidence. No file created yet.'
+    if (f.stale?.length && f.state === 'pending')
+      return (
+        f.name + ' · ' + f.stale.slice(0, 2).join(', ') + '. Kept v' + f.after + '. Update separately.'
+      )
+    return (
+      f.name +
+      (f.program
+        ? ' · Still waiting for the program output and receipt.'
+        : f.after
+          ? ' · The requested update to v' + f.after + ' is pending.'
+          : ' · Requested file not yet delivered.')
+    )
+  }
   if (f.awaitingEvidence) return f.name + ' · 等待补齐交付依据，尚未出件。'
   if (f.stale?.length && f.state === 'pending')
     return f.name + ' · ' + f.stale.slice(0, 2).join('、') + '。第 ' + f.after + ' 版保留，需单独更新。'
@@ -225,7 +280,12 @@ export function classify(turn: Turn, task: Task, hasOutput = false): Outcome {
     remaining.push({ kind: 'check', detail: '已核对依据，尚未生成交付文件。' })
   if (turn.proposalGap) remaining.push({ kind: 'check', detail: turn.proposalGap })
   for (const result of turn.example?.results ?? [])
-    if (!result.passed) remaining.push({ kind: 'check', detail: '样例未通过 · ' + result.text })
+    if (!result.passed)
+      remaining.push({
+        kind: 'check',
+        detail: '样例未通过 · ' + result.text,
+        translations: { en: { detail: 'Example failed · ' + result.text } },
+      })
   if (turn.methodGap) remaining.push({ kind: 'check', detail: turn.methodGap })
   if (turn.preferenceGap) remaining.push({ kind: 'check', detail: turn.preferenceGap })
   for (const page of turn.pageFailures ?? []) remaining.push({ kind: 'check', detail: page.detail })
@@ -246,6 +306,14 @@ export function classify(turn: Turn, task: Task, hasOutput = false): Outcome {
         '本轮已到执行上限。' +
         (source ? '最后查阅了「' + (source.path ?? source.name) + '」。' : '') +
         '请核对尚缺的部分。',
+      translations: {
+        en: {
+          detail:
+            'Run limit reached. ' +
+            (source ? 'Last file read: “' + (source.path ?? source.name) + '”. ' : '') +
+            'Review what’s missing.',
+        },
+      },
       reference: source?.id,
     })
   }
@@ -265,13 +333,27 @@ export function classify(turn: Turn, task: Task, hasOutput = false): Outcome {
   }
   for (const target of turn.expected ?? []) {
     if (target.state === 'pending')
-      remaining.push({ kind: 'output', detail: outputDetail(target), reference: target.id })
+      remaining.push({
+        kind: 'output',
+        detail: outputDetail(target),
+        translations: { en: { detail: outputDetail(target, 'en') } },
+        reference: target.id,
+      })
   }
   const programs = turn.requests?.filter((q) => q.program && q.revision === turn.revision) ?? []
   for (const request of programs) {
     if (!turn.actions?.some((a) => a.programSignature === request.program!.signature)) {
       remaining.push({
         kind: 'program',
+        translations: {
+          en: {
+            detail:
+              request.program!.path +
+              (request.answer === '拒绝'
+                ? ' · Run declined. No result.'
+                : ' · Not run. Check the program version and inputs.'),
+          },
+        },
         detail:
           request.program!.path +
           (request.answer === '拒绝'
@@ -300,6 +382,9 @@ export function classify(turn: Turn, task: Task, hasOutput = false): Outcome {
         kind: 'delegation',
         reference: d.taskId,
         detail: d.assistant + ' 未能完成查证 · ' + d.question.slice(0, 120),
+        translations: {
+          en: { detail: d.assistant + ' couldn’t finish checking · ' + d.question.slice(0, 120) },
+        },
       })
   }
   for (const b of turn.blocked ?? []) {

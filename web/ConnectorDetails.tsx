@@ -1,3 +1,4 @@
+import { tr } from './i18n/extensions.ts'
 import { useEffect, useState } from 'react'
 import type { Extension } from '../src/protocol/views.ts'
 import type { ToolsView } from '../src/protocol/extensions.ts'
@@ -39,7 +40,7 @@ export function ConnectorDetails({ entry, busy, authorize }: Props) {
       </h3>
       <p className="muted wrap">{entry.detail}</p>
       {!entry.available ? (
-        <p>连接已停用。</p>
+        <p>{tr('连接已停用。')}</p>
       ) : (
         entry.temporary && (
           <form
@@ -52,19 +53,19 @@ export function ConnectorDetails({ entry, busy, authorize }: Props) {
             }}
           >
             <label className="field">
-              {entry.temporary.active ? '更换临时令牌' : '临时访问令牌'}
+              {entry.temporary.active ? tr('更换临时令牌') : tr('临时访问令牌')}
               <input
                 type="password"
                 autoComplete="new-password"
                 required
                 maxLength={16384}
-                placeholder="粘贴令牌，不含 Bearer 前缀"
+                placeholder={tr('粘贴令牌，不含 Bearer 前缀')}
                 value={value}
                 onChange={(e) => input(e.target.value)}
               />
             </label>
             <small className="muted wrap">
-              发送至 {entry.temporary.address}。令牌只留在主机内存，停用或重启后清除。
+              {tr('发送至 {0}。令牌只留在主机内存，停用或重启后清除。', entry.temporary.address)}
             </small>
             <div className="actions">
               {entry.temporary.active && (
@@ -77,12 +78,12 @@ export function ConnectorDetails({ entry, busy, authorize }: Props) {
                     void authorize(null)
                   }}
                 >
-                  清除令牌
+                  {tr('清除令牌')}
                 </button>
               )}
               <span className="push" />
               <button className="secondary" disabled={busy || !value.trim()}>
-                使用令牌
+                {tr('使用令牌')}
               </button>
             </div>
           </form>
@@ -94,34 +95,41 @@ export function ConnectorDetails({ entry, busy, authorize }: Props) {
             <div role="alert">
               <p className="error">{error}</p>
               <button className="secondary" onClick={() => refresh((n) => n + 1)}>
-                重新读取工具
+                {tr('重新读取工具')}
               </button>
             </div>
           ) : !tools ? (
             <p className="line" role="status">
               <Spinner />
-              正在读取工具…
+              {tr('正在读取工具…')}
             </p>
           ) : !tools.length ? (
-            <p>服务没有返回已启用的工具，请核对工具名。</p>
+            <p>{tr('服务没有返回已启用的工具，请核对工具名。')}</p>
           ) : (
             tools.map((t) => (
               <div className="ext-tool" key={t.name}>
                 <strong>{t.name}</strong>
                 <small className="muted wrap">{t.description}</small>
-                <small>{t.readOnly ? '只读 · 可直接调用' : '每次调用前确认'}</small>
+                <small>{t.readOnly ? tr('只读 · 可直接调用') : tr('每次调用前确认')}</small>
                 {t.operation && (
                   <small>
-                    按 {t.operation.keys.join('、')} 独立处理
-                    {t.operation.requires ? ' · 需等待 ' + t.operation.requires.tool + ' 完成' : ''}
+                    {tr(
+                      '按 {0} 独立处理{1}',
+                      t.operation.keys.join(tr('、')),
+                      t.operation.requires ? tr(' · 需等待 {0} 完成', t.operation.requires.tool) : '',
+                    )}
                   </small>
                 )}
                 {t.receipt && (
                   <small className="wrap">
-                    成功回执 · {t.receipt.field} 为 {t.receipt.confirmed.map(String).join(' 或 ')}
+                    {tr(
+                      '成功回执 · {0} 为 {1}',
+                      t.receipt.field,
+                      t.receipt.confirmed.map(String).join(tr(' 或 ')),
+                    )}
                   </small>
                 )}
-                {!!t.checks?.length && <small>写入核对 · {t.checks.join('、')}</small>}
+                {!!t.checks?.length && <small>{tr('写入核对 · {0}', t.checks.join(tr('、')))}</small>}
               </div>
             ))
           )}

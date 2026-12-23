@@ -1,3 +1,5 @@
+import { remainingDetail } from './i18n/receipts.ts'
+import { tr } from './i18n/conversation.ts'
 import { turnFiles } from '../src/protocol/revisions.ts'
 import { useState } from 'react'
 import { ArrowUpRight, FileSearch } from 'lucide-react'
@@ -17,7 +19,7 @@ function ReopenSkill({ turn, old }: { turn: Turn; old: NonNullable<Turn['changed
       const view = await client.manageExtensions({ kind: 'reload' })
       session.refresh()
       const entry = view.entries.find((e) => e.id === old.id && e.source === 'skill' && e.available)
-      if (!entry?.version) return toast('技能不可用，请在扩展与工具中检查。')
+      if (!entry?.version) return toast(tr('技能不可用，请在扩展与工具中检查。'))
       confirm({ name: entry.name, version: entry.version })
     } catch (e) {
       toast(message(e))
@@ -37,7 +39,9 @@ function ReopenSkill({ turn, old }: { turn: Turn; old: NonNullable<Turn['changed
             kind: 'task.send',
             taskId: turn.taskId,
             continueFrom: turn.id,
-            text: '按刚确认的技能版本重新核对上次未完成的要求，只补未完成部分，不重复已提交的操作。',
+            text: tr(
+              '按刚确认的技能版本重新核对上次未完成的要求，只补未完成部分，不重复已提交的操作。',
+            ),
             skill: { id: old.id, version: next.version },
             whenBusy: 'reject',
             files: turnFiles(turn),
@@ -46,12 +50,12 @@ function ReopenSkill({ turn, old }: { turn: Turn; old: NonNullable<Turn['changed
           })
         }
       >
-        用此版本继续
+        {tr('用此版本继续')}
       </button>
     </div>
   ) : (
     <button className="secondary" disabled={busy} onClick={() => void reload()}>
-      重新加载并核对版本
+      {tr('重新加载并核对版本')}
     </button>
   )
 }
@@ -83,22 +87,22 @@ function DeferredPage({
     <div>
       <p>
         {[action, ...(action.next ?? [])]
-          .map(
-            (s) =>
-              (s.fill === undefined ? '点按' : '填写') +
-              '「' +
-              s.target +
-              '」' +
-              (s.expect ? ' → ' + s.expect : '') +
-              (s.checked === undefined ? '' : s.checked ? ' → 勾选' : ' → 取消勾选'),
+          .map((s) =>
+            tr(
+              '{0}「{1}」{2}{3}',
+              s.fill === undefined ? tr('点按') : tr('填写'),
+              s.target,
+              s.expect ? ' → ' + s.expect : '',
+              s.checked === undefined ? '' : s.checked ? tr(' → 勾选') : tr(' → 取消勾选'),
+            ),
           )
-          .join('，')}
-        {action.reopen ? '，重开后再核对' : ''}
+          .join(tr('，'))}
+        {action.reopen ? tr('，重开后再核对') : ''}
       </p>
       <button className="secondary" disabled={busy} onClick={() => void run()}>
-        {busy ? '正在试用…' : '在副本上试用'}
+        {busy ? tr('正在试用…') : tr('在副本上试用')}
       </button>
-      <small>　不改变你的进度</small>
+      <small>{tr('　不改变你的进度')}</small>
     </div>
   )
 }
@@ -153,14 +157,14 @@ export function RemainingWork({ turn }: { turn: Turn }) {
             !turn.outcome?.originals?.some((o) => o.sourceId === r.reference && o.artifactId))),
     )
   return (
-    <section className="remaining-work" aria-label="未完成事项">
+    <section className="remaining-work" aria-label={tr('未完成事项')}>
       {!!missing.length && (
         <strong>
           {continued
-            ? '当时的待办 · 已有后续'
+            ? tr('当时的待办 · 已有后续')
             : turn.outcome?.state === 'review'
-              ? '目标待你确认'
-              : '还有待办'}
+              ? tr('目标待你确认')
+              : tr('还有待办')}
         </strong>
       )}
       {missing.map((r, index) => {
@@ -171,7 +175,7 @@ export function RemainingWork({ turn }: { turn: Turn }) {
         const id = r.reference
         return (
           <div key={id ?? index} id={'remaining-' + turn.id + '-' + (id ?? index)} tabIndex={-1}>
-            <p>{r.detail}</p>
+            <p>{remainingDetail(r)}</p>
             {latest &&
               r.kind === 'edit' &&
               r.turnId &&
@@ -182,7 +186,7 @@ export function RemainingWork({ turn }: { turn: Turn }) {
             {source && (
               <button className="quiet" onClick={() => tool({ type: 'resource', resource: source })}>
                 <FileSearch />
-                查看原件
+                {tr('查看原件')}
               </button>
             )}
             {id &&
@@ -192,7 +196,7 @@ export function RemainingWork({ turn }: { turn: Turn }) {
               (remove === id ? (
                 <div className="actions">
                   <button className="quiet" onClick={() => setRemove(undefined)}>
-                    保留待办
+                    {tr('保留待办')}
                   </button>
                   <button
                     className="secondary"
@@ -204,24 +208,24 @@ export function RemainingWork({ turn }: { turn: Turn }) {
                           taskId: turn.taskId,
                           reference: id,
                         },
-                        r.kind === 'check' ? '已取消这条未发项' : '已取消这项工作',
+                        r.kind === 'check' ? tr('已取消这条未发项') : tr('已取消这项工作'),
                       )
                       setRemove(undefined)
                     }}
                   >
-                    确认取消此项
+                    {tr('确认取消此项')}
                   </button>
                 </div>
               ) : (
                 <button className="quiet" onClick={() => setRemove(id)}>
-                  不再办理此项
+                  {tr('不再办理此项')}
                 </button>
               ))}
           </div>
         )
       })}
       {cancelled.map((c) => (
-        <small key={c.fingerprint}>已取消 · {c.detail}</small>
+        <small key={c.fingerprint}>{tr('已取消 · {0}', c.detail)}</small>
       ))}
       {resume && turn.changedSkill && owner && <ReopenSkill turn={turn} old={turn.changedSkill} />}
       {deferred?.map((retry) => (
@@ -235,14 +239,14 @@ export function RemainingWork({ turn }: { turn: Turn }) {
               kind: 'task.send',
               taskId: turn.taskId,
               continueFrom: turn.id,
-              text: '继续完成未办项，保留已有成果，已提交的操作只核对不重投。',
+              text: tr('继续完成未办项，保留已有成果，已提交的操作只核对不重投。'),
               whenBusy: 'reject',
               review: turn.review ? true : undefined,
             })
           }
         >
           <ArrowUpRight />
-          继续未完成项
+          {tr('继续未完成项')}
         </button>
       )}
     </section>

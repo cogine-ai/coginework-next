@@ -1,7 +1,10 @@
+import { watchLabel, hitLabel, describe } from '../i18n/tables.ts'
+import { assistantName, modelName } from '../i18n/labels.ts'
+import { tr } from '../i18n/dialogs.ts'
+import { language } from '../i18n/language.ts'
 import { WatchFields } from './WatchFields.tsx'
-import { watchLabel, hitLabel, type Watch } from '../../src/protocol/watch.ts'
+import { type Watch } from '../../src/protocol/watch.ts'
 import { ReviewVersion } from './MethodChanges.tsx'
-import { describe } from '../../src/protocol/analysis.ts'
 import { Directories } from '../Directories.tsx'
 import { useState } from 'react'
 import { FileClock, Plus, Play, Trash2, CalendarDays } from 'lucide-react'
@@ -56,15 +59,15 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
     confirm(false)
   }
   return (
-    <Page title={entry ? '编辑计划' : edit ? '新建计划' : '工作计划'}>
+    <Page title={entry ? tr('编辑计划') : edit ? tr('新建计划') : tr('工作计划')}>
       {edit ? (
         <Form
-          submit={remove ? '确认删除' : '保存计划'}
+          submit={remove ? tr('确认删除') : tr('保存计划')}
           disabled={!remove && !!watch && (!watch.key || (enabled && sample?.rule !== watch))}
           cancel={() => (fresh ? modal() : select(undefined))}
           save={async () => {
             if (!remove && enabled && watch && (!watch.key || sample?.rule !== watch))
-              throw Error('请先核对观测样本和条件。')
+              throw Error(tr('请先核对观测样本和条件。'))
             if (remove && entry)
               await send({ kind: 'schedule.remove', scheduleId: entry.id, revision: entry.revision })
             else
@@ -92,28 +95,28 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
           }}
         >
           <label className="field">
-            计划名称
+            {tr('计划名称')}
             <input
               autoFocus
               value={name}
               required
               onChange={(e) => label(e.target.value)}
-              placeholder="例，每周五整理待办"
+              placeholder={tr('例，每周五整理待办')}
             />
           </label>
           <label className="field">
-            每次执行的工作
+            {tr('每次执行的工作')}
             <textarea
               rows={3}
               value={text}
               required
               onChange={(e) => body(e.target.value)}
-              placeholder="每次执行都会新建一个独立任务"
+              placeholder={tr('每次执行都会新建一个独立任务')}
             />
           </label>
           <div className="fields">
             <label className="field">
-              助手
+              {tr('助手')}
               <select
                 value={agentId}
                 onChange={(e) => {
@@ -126,39 +129,40 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
                   .filter((a) => !a.archived || a.id === agentId)
                   .map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name}
+                      {assistantName(a)}
                     </option>
                   ))}
               </select>
             </label>
             <label className="field">
-              模型
+              {tr('模型')}
               <select value={model} onChange={(e) => modelId(e.target.value)}>
-                <option value="">助手默认</option>
+                <option value="">{tr('助手默认')}</option>
                 {home.models.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name}
+                    {modelName(m)}
                   </option>
                 ))}
               </select>
             </label>
           </div>
           <label className="field">
-            套用方法
+            {tr('套用方法')}
             <select
               value={methodId}
               onChange={(e) => {
                 const target = home.methods.find((m) => m.id === e.target.value)
                 method(e.target.value)
                 pinVersion(target?.revision)
-                if (!text && target?.recipe) body('/统计')
-                else if (recipe && text === '/统计' && !target?.recipe) body('')
+                if (!text && target?.recipe) body(tr('/统计'))
+                else if (recipe && (text === '/统计' || text === '/analyze') && !target?.recipe)
+                  body('')
               }}
             >
-              <option value="">不使用</option>
+              <option value="">{tr('不使用')}</option>
               {methodId && !selected?.enabled && (
                 <option value={methodId} disabled>
-                  方法已停用，请重新选择
+                  {tr('方法已停用，请重新选择')}
                 </option>
               )}
               {home.methods
@@ -169,7 +173,9 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
                   </option>
                 ))}
             </select>
-            {recipe && <small>设置来源文件，工作要求填 /统计，即可本地复算。{describe(recipe)}</small>}
+            {recipe && (
+              <small>{tr('设置来源文件，工作要求填 /统计，即可本地复算。{0}', describe(recipe))}</small>
+            )}
           </label>
           {selected?.enabled && (
             <section className="method-policy">
@@ -179,24 +185,24 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
                   checked={pin !== undefined}
                   onChange={(e) => pinVersion(e.target.checked ? selected.revision : undefined)}
                 />
-                方法更新后暂停计划，等我确认
+                {tr('方法更新后暂停计划，等我确认')}
               </label>
               {pin && pin !== selected.revision ? (
                 <>
                   <ReviewVersion key={selected.id + '_' + pin} method={selected} revision={pin} />
                   <div className="line">
-                    <small>原来用第 {pin} 版，请核对新版后再启用。</small>
+                    <small>{tr('原来用第 {0} 版，请核对新版后再启用。', pin)}</small>
                     <button
                       className="secondary"
                       type="button"
                       onClick={() => pinVersion(selected.revision)}
                     >
-                      改用第 {selected.revision} 版
+                      {tr('改用第 {0} 版', selected.revision)}
                     </button>
                   </div>
                 </>
               ) : (
-                <small>{pin ? '按第 ' + pin + ' 版执行。' : '每次执行会使用最新版本。'}</small>
+                <small>{pin ? tr('按第 {0} 版执行。', pin) : tr('每次执行会使用最新版本。')}</small>
               )}
             </section>
           )}
@@ -207,7 +213,7 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
               aria-pressed={once}
               onClick={() => doOnce(true)}
             >
-              仅一次
+              {tr('仅一次')}
             </button>
             <button
               type="button"
@@ -215,12 +221,12 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
               aria-pressed={!once}
               onClick={() => doOnce(false)}
             >
-              周期执行
+              {tr('周期执行')}
             </button>
           </div>
           {once ? (
             <label className="field">
-              执行时间（本地）
+              {tr('执行时间（本地）')}
               <input
                 type="datetime-local"
                 required
@@ -233,9 +239,9 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
               {' '}
               <div className="chips">
                 {[
-                  ['0 9 * * 1-5', '工作日 09:00'],
-                  ['0 8 * * *', '每天 08:00'],
-                  ['0 17 * * 5', '周五 17:00'],
+                  ['0 9 * * 1-5', tr('工作日 09:00')],
+                  ['0 8 * * *', tr('每天 08:00')],
+                  ['0 17 * * 5', tr('周五 17:00')],
                 ].map(([value, title]) => (
                   <button
                     type="button"
@@ -249,11 +255,11 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
               </div>
               <div className="fields">
                 <label className="field">
-                  周期（Cron）
+                  {tr('周期（Cron）')}
                   <input required value={cron} onChange={(e) => period(e.target.value)} />
                 </label>
                 <label className="field">
-                  时区
+                  {tr('时区')}
                   <input required value={timezone} onChange={(e) => zone(e.target.value)} />
                 </label>
               </div>
@@ -263,14 +269,15 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
             <>
               <div className="line">
                 <span className="ellipsis">
-                  {home.roots.find((r) => r.id === source.rootId)?.name ?? '请重新关联'} / {source.path}
+                  {home.roots.find((r) => r.id === source.rootId)?.name ?? tr('请重新关联')} /{' '}
+                  {source.path}
                 </span>
                 <span className="push" />
                 <button type="button" className="quiet" onClick={() => pick(true)}>
-                  更换文件
+                  {tr('更换文件')}
                 </button>
                 <button type="button" className="quiet danger" onClick={() => setSource(undefined)}>
-                  移除
+                  {tr('移除')}
                 </button>
               </div>
               {!once && (
@@ -280,7 +287,7 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
                     checked={source.whenChanged}
                     onChange={(e) => setSource({ ...source, whenChanged: e.target.checked })}
                   />
-                  仅文件内容变化时执行
+                  {tr('仅文件内容变化时执行')}
                 </label>
               )}
               {!once && source.whenChanged && (
@@ -294,7 +301,7 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
             </>
           ) : (
             <button type="button" className="secondary" onClick={() => pick(true)}>
-              指定每次读取的文件
+              {tr('指定每次读取的文件')}
             </button>
           )}
           {picking && (
@@ -308,40 +315,46 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
           )}
           {(!!routeId || !!home.channels?.routes.length) && (
             <label className="field">
-              结果投递到
+              {tr('结果投递到')}
               <select value={routeId} onChange={(e) => setRoute(e.target.value)}>
-                <option value="">仅工作台</option>
+                <option value="">{tr('仅工作台')}</option>
                 {home.channels?.routes
                   .filter((r) => r.id === routeId || (r.enabled && r.available))
                   .map((r) => (
                     <option key={r.id} value={r.id} disabled={!r.enabled || !r.available}>
                       {r.label} ·{' '}
-                      {!r.enabled || !r.available ? '已断开' : r.files ? '含文件' : '仅文字'}
+                      {!r.enabled || !r.available
+                        ? tr('已断开')
+                        : r.files
+                          ? tr('含文件')
+                          : tr('仅文字')}
                     </option>
                   ))}
               </select>
             </label>
           )}
           {shortcutOf(text) === '提醒' && !methodId && (
-            <small>这条提醒由主机直接执行，不调用模型。</small>
+            <small>{tr('这条提醒由主机直接执行，不调用模型。')}</small>
           )}
           <div className="line">
             <label className="toggle">
               <input type="checkbox" checked={enabled} onChange={(e) => enable(e.target.checked)} />
-              自动执行
+              {tr('自动执行')}
             </label>
             <span className="push" />
             {entry && (
               <button type="button" className="quiet danger" onClick={() => confirm(!remove)}>
                 <Trash2 />
-                {remove ? '取消删除' : '删除计划'}
+                {remove ? tr('取消删除') : tr('删除计划')}
               </button>
             )}
           </div>
         </Form>
       ) : (
         <>
-          <p className="muted">主机运行期间按计划执行。主机重新启动后，每项错过的计划只补跑一次。</p>
+          <p className="muted">
+            {tr('主机运行期间按计划执行。主机重新启动后，每项错过的计划只补跑一次。')}
+          </p>
           {home.schedules.map((s) => (
             <div className="directory-row" key={s.id}>
               <button className="pick-row" onClick={() => start(s)}>
@@ -350,17 +363,17 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
                   {s.name}
                   <small>
                     {s.sourceWait
-                      ? s.sourceWait + ' · 已暂停，原路径恢复后继续检查'
+                      ? tr('{0} · 已暂停，原路径恢复后继续检查', s.sourceWait)
                       : (s.last?.error ??
                         (s.next
-                          ? '下次 ' + new Date(s.next).toLocaleString('zh-CN') + '（本地）'
+                          ? tr('下次 {0}（本地）', new Date(s.next).toLocaleString(language()))
                           : s.completed
-                            ? '已执行'
-                            : '已暂停'))}
+                            ? tr('已执行')
+                            : tr('已暂停')))}
                     {s.methodRevision &&
                       !s.completed &&
                       home.methods.find((m) => m.id === s.methodId)?.revision !== s.methodRevision && (
-                        <> · 方法变更，待确认</>
+                        <>{tr(' · 方法变更，待确认')}</>
                       )}
                     {s.source && (
                       <>
@@ -368,39 +381,47 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
                         {s.source.watch
                           ? ' · ' + watchLabel(s.source.watch)
                           : s.source.whenChanged
-                            ? ' · 有变化才执行'
+                            ? tr(' · 有变化才执行')
                             : ''}
-                        {s.last?.hit && <> · 上次命中 {hitLabel(s.last.hit)}</>}
+                        {s.last?.hit && <>{tr(' · 上次命中 {0}', hitLabel(s.last.hit))}</>}
                       </>
                     )}
-                    {s.last?.state === 'active' && <> · 正在处理 {s.last.hash?.slice(0, 8)}</>}
-                    {s.retryAt && !s.sourceWait && (
-                      <> · {new Date(s.retryAt).toLocaleString('zh-CN')} 补跑一次</>
+                    {s.last?.state === 'active' && (
+                      <>
+                        {tr(' · 正在处理 ')}
+                        {s.last.hash?.slice(0, 8)}
+                      </>
                     )}
-                    {s.last?.retried && <> · 已补跑一次</>}
+                    {s.retryAt && !s.sourceWait && (
+                      <>{tr(' · {0} 补跑一次', new Date(s.retryAt).toLocaleString(language()))}</>
+                    )}
+                    {s.last?.retried && <>{tr(' · 已补跑一次')}</>}
                     {s.checkedAt &&
                       s.source?.whenChanged &&
                       !s.source.watch &&
                       !s.sourceWait &&
                       s.checkedAt !== s.last?.time &&
                       (s.last?.hash && s.last.hash !== s.observedHash ? (
-                        <> · 已发现另一版 {s.observedHash?.slice(0, 8)}</>
+                        <>
+                          {tr(' · 已发现另一版 ')}
+                          {s.observedHash?.slice(0, 8)}
+                        </>
                       ) : (
-                        <> · 此后无新变化</>
+                        <>{tr(' · 此后无新变化')}</>
                       ))}
-                    {s.success?.hash && <> · 上次成功 {s.success.hash.slice(0, 8)}</>}
+                    {s.success?.hash && <>{tr(' · 上次成功 {0}', s.success.hash.slice(0, 8))}</>}
                   </small>
                 </span>
               </button>
               {s.last?.taskId && (
-                <IconButton label="查看上次结果" onClick={() => nav(s.last?.taskId)}>
+                <IconButton label={tr('查看上次结果')} onClick={() => nav(s.last?.taskId)}>
                   <FileClock />
                 </IconButton>
               )}
               <IconButton
-                label={s.source?.watch ? '立即检查新命中' : '立即执行'}
+                label={s.source?.watch ? tr('立即检查新命中') : tr('立即执行')}
                 disabled={s.last?.state === 'active'}
-                onClick={() => act({ kind: 'schedule.run', scheduleId: s.id }, '已创建执行任务')}
+                onClick={() => act({ kind: 'schedule.run', scheduleId: s.id }, tr('已创建执行任务'))}
               >
                 <Play />
               </IconButton>
@@ -409,7 +430,7 @@ export default function Schedules({ fresh }: { fresh: boolean }) {
           <div className="actions">
             <button className="primary" onClick={() => start()}>
               <Plus />
-              新建计划
+              {tr('新建计划')}
             </button>
           </div>
         </>

@@ -1,3 +1,4 @@
+import type { Language } from '../../protocol/language.ts'
 import {
   coordinates,
   querySize,
@@ -18,8 +19,20 @@ import { readResource } from './resources.ts'
 import type { Store } from '../store.ts'
 
 export type DocumentJob = { name: string; bytes: Uint8Array } & (
-  | { kind: 'report'; sheet?: string; region: string; source: string; columns?: Columns }
-  | { kind: 'analysis'; spec: import('../../protocol/analysis.ts').Analysis; source: string }
+  | {
+      kind: 'report'
+      sheet?: string
+      region: string
+      source: string
+      columns?: Columns
+      language?: Language
+    }
+  | {
+      kind: 'analysis'
+      language?: Language
+      spec: import('../../protocol/analysis.ts').Analysis
+      source: string
+    }
   | { kind: 'adjust'; edit: import('../../protocol/commands.ts').ActionOf<'workbook.adjust'> }
   | { kind: 'ocr'; langPath?: string }
   | { kind: 'office'; format: 'docx' | 'pptx' }
@@ -210,10 +223,12 @@ export async function tabulate(
   db: Store,
   ref: Resource,
   spec: import('../../protocol/analysis.ts').Analysis,
+  language?: Language,
 ) {
   check(/\.(xlsx|csv|tsv)$/i.test(ref.name), 'format', '请选择 CSV、TSV 或 XLSX 表格')
   const data = await processDocument({
     kind: 'analysis',
+    language,
     name: ref.name,
     bytes: readResource(db, ref),
     source: ref.name + ' · ' + ref.hash.slice(0, 10),
@@ -223,10 +238,18 @@ export async function tabulate(
   return data
 }
 
-export async function report(db: Store, ref: Resource, region = '', columns?: Columns, sheet?: string) {
+export async function report(
+  db: Store,
+  ref: Resource,
+  region = '',
+  columns?: Columns,
+  sheet?: string,
+  language?: Language,
+) {
   const bytes = readResource(db, ref)
   const data = await processDocument({
     kind: 'report',
+    language,
     name: ref.name,
     bytes,
     region,

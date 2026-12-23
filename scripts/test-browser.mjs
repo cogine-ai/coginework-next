@@ -1,10 +1,10 @@
 import { chromium, expect } from '@playwright/test'
-import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { unzipSync } from 'fflate'
+import { unpackTestExtension } from './extension-fixture.mjs'
 import { startHost } from '../dist/host/server.js'
 import { Client } from '../dist/protocol/client.js'
 
@@ -54,19 +54,7 @@ try {
   const owner = new Client(host.url, host.secret)
   const res = await fetch(host.url + '/coginework-browser.zip')
   assert.equal(res.headers.get('content-type'), 'application/zip')
-  mkdirSync(extension)
-  const files = unzipSync(new Uint8Array(await res.arrayBuffer()))
-  for (const [key, data] of Object.entries(files)) {
-    assert.match(key, /^[a-z]+\.(js|html|json|css|png)$/)
-    writeFileSync(join(extension, key), data)
-  }
-  const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'))
-  assert.deepEqual(manifest.permissions, ['activeTab', 'scripting', 'storage'])
-  assert.equal(manifest.host_permissions, undefined)
-  // Playwright cannot click Chrome's toolbar and grant activeTab. Only the ephemeral
-  // test copy receives permission to read the fixture on the loopback address.
-  manifest.host_permissions = ['http://127.0.0.1/*']
-  writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest))
+  unpackTestExtension(extension, new Uint8Array(await res.arrayBuffer()))
   const options = {
     headless: true,
     ...(process.env.CW_EXTENSION_CHROME
@@ -74,14 +62,59 @@ try {
       : { channel: 'chromium' }),
     args: ['--use-mock-keychain', '--password-store=basic'],
   }
-  ctx = await chromium.launchPersistentContext(join(temp, 'chrome'), {
-    ...options,
-    args: [
-      ...options.args,
-      '--disable-extensions-except=' + extension,
-      '--load-extension=' + extension,
-    ],
-  })
+  // On macOS, --lang sets the renderer language while extension message
+  // catalogs come from the app's AppleLanguages. Override it for this test
+  // process only. The user's Chrome profile and system settings are untouched.
+  const mac = process.platform === 'darwin'
+  const launcher = join(temp, 'chrome-language')
+  if (mac)
+    writeFileSync(
+      launcher,
+      '#!/bin/sh\nexec "$CW_TEST_CHROME" -AppleLanguages "($CW_TEST_LANGUAGE)" "$@"\n',
+      { mode: 0o700 },
+    )
+  const launch = (locale) =>
+    chromium.launchPersistentContext(join(temp, 'chrome-' + locale), {
+      ...options,
+      ...(mac && {
+        executablePath: launcher,
+        ignoreDefaultArgs: ['about:blank'],
+        env: {
+          ...process.env,
+          CW_TEST_CHROME: options.executablePath ?? chromium.executablePath(),
+          CW_TEST_LANGUAGE: locale,
+        },
+      }),
+      locale,
+      args: [
+        ...options.args,
+        '--lang=' + locale,
+        '--disable-extensions-except=' + extension,
+        '--load-extension=' + extension,
+      ],
+    })
+  const english = await launch('en-US')
+  try {
+    english.setDefaultTimeout(8000)
+    const worker = english.serviceWorkers()[0] ?? (await english.waitForEvent('serviceworker'))
+    const tab = english.pages()[0]
+    await tab.goto(origin + '/orders')
+    const popup = await english.newPage()
+    await tab.bringToFront()
+    await popup.goto('chrome-extension://' + new URL(worker.url()).host + '/popup.html')
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(popup.locator('#submit')).toHaveText('Preview in workspace →')
+    await expect(popup.locator('#choice option').first()).toHaveText('Table 1 · 7 rows × 5 columns')
+    await expect(popup.locator('#status')).toContainText('merged cells')
+    await expect(popup.locator('pre')).toHaveText(file)
+    await expect(popup.locator('h1')).toHaveText('季度结算')
+    await popup
+      .locator('body')
+      .screenshot({ animations: 'disabled', path: join(proof, 'popup-en.png') })
+  } finally {
+    await english.close()
+  }
+  ctx = await launch('zh-CN')
   ctx.setDefaultTimeout(8000)
   ctx.on('page', (page) => page.on('pageerror', (e) => errors.push(e.message)))
   const worker = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'))
@@ -105,6 +138,10 @@ try {
     return page
   }
   const stale = await popup()
+  const changed = '原页面已变化'
+  await expect(stale.locator('html')).toHaveAttribute('lang', 'zh-CN')
+  await expect(stale.locator('#submit')).toHaveText('在工作台预览 →')
+  await expect(stale.locator('#choice option').first()).toHaveText('表格 1 · 7 行 × 5 列')
   await expect(stale.locator('#status')).toContainText('合并单元格')
   await expect(stale.locator('pre')).toHaveText(file)
   await stale.locator('select').selectOption({ index: 1 })
@@ -117,7 +154,7 @@ try {
     .first()
     .evaluate((el) => (el.textContent = 'changed'))
   await stale.locator('#submit').evaluate((el) => el.click())
-  await expect(stale.locator('#status')).toContainText('原页面已变化')
+  await expect(stale.locator('#status')).toContainText(changed)
   await stale.close()
   await fixture.reload()
   await fixture
@@ -132,12 +169,12 @@ try {
   await expect(selected.locator('pre')).toHaveText('当月核对')
   await fixture.reload()
   await selected.locator('#submit').evaluate((el) => el.click())
-  await expect(selected.locator('#status')).toContainText('原页面已变化')
+  await expect(selected.locator('#status')).toContainText(changed)
   await selected.close()
   const changedTab = await popup()
   await decoy.bringToFront()
   await changedTab.locator('#submit').evaluate((el) => el.click())
-  await expect(changedTab.locator('#status')).toContainText('原页面已变化')
+  await expect(changedTab.locator('#status')).toContainText(changed)
   await changedTab.close()
   const page = await popup()
   await page.locator('body').screenshot({ animations: 'disabled', path: join(proof, 'popup.png') })

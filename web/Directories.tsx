@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { useSelection } from './state/selection.ts'
 import GitReview from './GitReview.tsx'
 import { useEffect, useState } from 'react'
@@ -49,7 +50,7 @@ export function AddRoot({
       >
         {!window.cogine && (
           <input
-            aria-label="本机绝对路径"
+            aria-label={tr('本机绝对路径')}
             value={path}
             disabled={disabled}
             onChange={(e) => {
@@ -57,12 +58,12 @@ export function AddRoot({
               setProblem('')
               setPath(e.target.value)
             }}
-            placeholder="本机目录的绝对路径"
+            placeholder={tr('本机目录的绝对路径')}
           />
         )}
         <button className="secondary" disabled={disabled || selection.busy}>
           {selection.busy ? <Spinner /> : <FolderPlus />}
-          {window.cogine ? '选择文件夹' : '添加'}
+          {window.cogine ? tr('选择文件夹') : tr('添加')}
         </button>
       </form>
       {problem && (
@@ -138,11 +139,11 @@ export function Directories({
   if (review && !sourceOnly)
     return <GitReview root={review} select={select} close={close} back={() => inspect(undefined)} />
   return (
-    <Dialog title={folder ? '从目录添加文件' : '选择工作目录'} close={close}>
+    <Dialog title={folder ? tr('从目录添加文件') : tr('选择工作目录')} close={close}>
       {folder ? (
         <>
           <div className="breadcrumb">
-            <button onClick={() => setFolder(undefined)}>目录</button>
+            <button onClick={() => setFolder(undefined)}>{tr('目录')}</button>
             <span>/</span>
             <button onClick={() => setFolder({ ...folder, path: '' })}>{folder.root.name}</button>
             {folder.path && (
@@ -176,10 +177,10 @@ export function Directories({
             {saving && (
               <span role="status" className="doing">
                 <Spinner />
-                正在读取文件…
+                {tr('正在读取文件…')}
               </span>
             )}
-            {files && !files.files.length && <p className="muted">这个目录暂无可选文件。</p>}
+            {files && !files.files.length && <p className="muted">{tr('这个目录暂无可选文件。')}</p>}
             {files?.next && (
               <button
                 className="pick-row"
@@ -192,12 +193,13 @@ export function Directories({
                   )
                 }
               >
-                {loading ? <Spinner /> : <ChevronRight />}继续加载 · 已显示 {files.files.length} /{' '}
+                {loading ? <Spinner /> : <ChevronRight />}
+                {tr('继续加载 · 已显示 {0} / ', files.files.length)}
                 {files.total}
               </button>
             )}
             {files?.more && !files.next && (
-              <p className="muted">主机仅返回了前 {files.files.length} 项。</p>
+              <p className="muted">{tr('主机仅返回了前 {0} 项。', files.files.length)}</p>
             )}
           </div>
         </>
@@ -205,10 +207,10 @@ export function Directories({
         <>
           <p className="muted">
             {sourceOnly
-              ? '选择一份文件。计划执行时，只会读取该路径的最新内容。'
+              ? tr('选择一份文件。计划执行时，只会读取该路径的最新内容。')
               : locked
-                ? '运行或排队期间可以添加文件，待工作结束后可更改目录。'
-                : '勾选的目录可供助手读取。也可以点右侧箭头，只添加某个文件。'}
+                ? tr('运行或排队期间可以添加文件，待工作结束后可更改目录。')
+                : tr('勾选的目录可供助手读取。也可以点右侧箭头，只添加某个文件。')}
           </p>
           {home.roots.map((r) => (
             <div key={r.id} className="directory-row">
@@ -230,11 +232,14 @@ export function Directories({
                 {roots.includes(r.id) && <Check className="accent" />}
               </button>
               {!sourceOnly && (
-                <IconButton label={'查看 Git 改动 ' + r.name} onClick={() => inspect(r)}>
+                <IconButton label={tr('查看 Git 改动 {0}', r.name)} onClick={() => inspect(r)}>
                   <GitBranch />
                 </IconButton>
               )}
-              <IconButton label={'浏览 ' + r.name} onClick={() => setFolder({ root: r, path: '' })}>
+              <IconButton
+                label={tr('浏览 {0}', r.name)}
+                onClick={() => setFolder({ root: r, path: '' })}
+              >
                 <ChevronRight />
               </IconButton>
             </div>
@@ -249,7 +254,7 @@ export function Directories({
           />
           <div className="actions">
             <button className="primary" disabled={saving} onClick={() => accept()}>
-              完成
+              {tr('完成')}
             </button>
           </div>
         </>

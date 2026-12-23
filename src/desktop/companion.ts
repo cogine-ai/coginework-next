@@ -1,3 +1,4 @@
+import { tr } from './messages.ts'
 import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron'
 import { setTimeout as delay } from 'node:timers/promises'
 import { openMacWindow } from './mac-window.ts'
@@ -16,22 +17,22 @@ type Companion = { label: string; run: (r: WindowRequest) => Promise<WindowResul
 
 async function localDocument(parent: BrowserWindow): Promise<Companion | undefined> {
   const choice = await dialog.showOpenDialog(parent, {
-    title: '选择本地交互文档',
+    title: tr('选择本地交互文档'),
     properties: ['openFile'],
-    filters: [{ name: '单文件网页', extensions: ['html', 'htm'] }],
+    filters: [{ name: tr('单文件网页'), extensions: ['html', 'htm'] }],
   })
   const path = choice.filePaths[0]
   if (choice.canceled || !path) return
   const info = await stat(path)
   if (!info.isFile() || info.size > 6_000_000 || !/[.]html?$/i.test(path))
-    throw Error('请选择 6 MB 以内的单文件网页。')
+    throw Error(tr('请选择 6 MB 以内的单文件网页。'))
   const html = await readFile(path)
   const view = new BrowserWindow({
     width: 920,
     height: 720,
     show: false,
     autoHideMenuBar: true,
-    title: '独立文档窗口',
+    title: tr('独立文档窗口'),
     webPreferences: {
       partition: 'cw-companion-' + randomUUID(),
       sandbox: true,
@@ -88,12 +89,13 @@ async function nativeWindow(win: BrowserWindow) {
   // Choosing the foreground app is always initiated locally. Show the actual
   // title for a final confirmation before handing any data to the renderer.
   const proceed = await dialog.showMessageBox(win, {
-    title: '选择应用窗口',
+    title: tr('选择应用窗口'),
     type: 'question',
-    message: '请在 5 秒内切换到想连接的应用窗口',
-    detail:
+    message: tr('请在 5 秒内切换到想连接的应用窗口'),
+    detail: tr(
       '开始后，用 ⌘ Tab 或点选窗口。工作台随后会回来，请核对窗口标题再连接。应用需要 macOS 辅助功能权限。',
-    buttons: ['开始选取', '取消'],
+    ),
+    buttons: [tr('开始选取'), tr('取消')],
     cancelId: 1,
     defaultId: 0,
   })
@@ -109,12 +111,13 @@ async function nativeWindow(win: BrowserWindow) {
     }
     win.show()
     const confirm = await dialog.showMessageBox(win, {
-      title: '确认应用窗口',
+      title: tr('确认应用窗口'),
       type: 'question',
       message: picked.label,
-      detail:
+      detail: tr(
         '附到消息后，窗口中可读取的文字和控件会发给所选模型。填写和点击可实际更改应用，每次都会先请你确认。断开不会关闭原应用。',
-      buttons: ['连接此窗口', '取消'],
+      ),
+      buttons: [tr('连接此窗口'), tr('取消')],
       cancelId: 1,
       defaultId: 1,
     })
@@ -126,8 +129,8 @@ async function nativeWindow(win: BrowserWindow) {
       win.show()
       await dialog.showMessageBox(win, {
         type: 'info',
-        message: '未能连接应用窗口',
-        detail: e instanceof Error ? e.message : '请检查辅助功能权限。',
+        message: tr('未能连接应用窗口'),
+        detail: e instanceof Error ? e.message : tr('请检查辅助功能权限。'),
       })
     }
   }
@@ -141,13 +144,14 @@ export function registerCompanion(trusted: (sender: WebContents) => boolean) {
     const native = process.platform === 'darwin'
     const result = await dialog.showMessageBox(win, {
       type: 'question',
-      title: '连接窗口',
-      message: '选择本轮助手可以读取和操作的窗口',
-      detail:
+      title: tr('连接窗口'),
+      message: tr('选择本轮助手可以读取和操作的窗口'),
+      detail: tr(
         '本地交互文档将在独立窗口打开，不会改动原文件。断开后关闭临时窗口。每次填写、点击或选择均需你确认。',
+      ),
       buttons: native
-        ? ['打开本地交互文档', '选择已打开的应用窗口', '取消']
-        : ['打开本地交互文档', '取消'],
+        ? [tr('打开本地交互文档'), tr('选择已打开的应用窗口'), tr('取消')]
+        : [tr('打开本地交互文档'), tr('取消')],
       cancelId: native ? 2 : 1,
       defaultId: 0,
     })

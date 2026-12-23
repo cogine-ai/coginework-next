@@ -1,3 +1,4 @@
+import { tr } from '../i18n/dialogs.ts'
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Dialog, Spinner } from '../ui.tsx'
@@ -24,7 +25,7 @@ export function Form({
   children,
   save,
   disabled,
-  submit = '保存',
+  submit = tr('保存'),
   cancel,
 }: {
   children: ReactNode
@@ -62,7 +63,7 @@ export function Form({
           {cancel && (
             <button type="button" className="quiet" onClick={cancel}>
               <ArrowLeft />
-              返回
+              {tr('返回')}
             </button>
           )}
           <span className="push" />

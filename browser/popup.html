@@ -1,25 +1,31 @@
 <!doctype html>
-<html lang="zh-CN">
-  <meta charset="utf-8" /><title>摘录到 CogineWork</title>
+<html lang="en">
+  <meta charset="utf-8" /><title data-i18n="clipToWorkspace">CogineWork</title>
   <link rel="stylesheet" href="popup.css" />
   <body>
-    <header><img src="icon.png" width="22" alt="" /> CogineWork <span>网页摘录</span></header>
-    <h1>选择要使用的资料</h1>
+    <header>
+      <img src="icon.png" width="22" alt="" /> CogineWork <span data-i18n="clipper"></span>
+    </header>
+    <h1 data-i18n="choose"></h1>
     <small></small>
     <form>
-      <label>摘录范围<select id="choice" disabled aria-label="摘录范围"></select></label>
-      <pre aria-label="内容预览" tabindex="0"></pre>
-      <div role="status" id="status">读取本页内容…</div>
-      <p>在本机工作台核对后加入草稿。只包含本次摘录，不会自动发送给助手。</p>
+      <label
+        ><span data-i18n="scope"></span
+        ><select id="choice" disabled></select
+      ></label>
+      <pre tabindex="0"></pre>
+      <div role="status" id="status" data-i18n="reading"></div>
+      <p data-i18n="review"></p>
       <footer>
         <label
-          >本机端口<input id="port" type="number" value="4747" min="1" max="65535" required
+          ><span data-i18n="port"></span
+          ><input id="port" type="number" value="4747" min="1" max="65535" required
         /></label>
-        <button id="submit" disabled>在工作台预览 →</button>
+        <button id="submit" data-i18n="submit" disabled></button>
       </footer>
     </form>
-    <button id="control" type="button" disabled>将本页交给助手…</button>
-    <p>仅连接本页。助手须先经你确认才能点击、选择或填写，可随时接管。</p>
+    <button id="control" type="button" data-i18n="control" disabled></button>
+    <p data-i18n="controlHelp"></p>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

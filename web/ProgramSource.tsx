@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { useState } from 'react'
 import { Code2 } from 'lucide-react'
 import type { Request } from '../src/protocol/views.ts'
@@ -31,7 +32,7 @@ export function ProgramSource({ program }: { program: NonNullable<Request['progr
       <div className="line wrap">
         {program.files.length > 1 && (
           <select
-            aria-label="程序文件"
+            aria-label={tr('程序文件')}
             value={path}
             disabled={busy}
             onChange={(e) => {
@@ -49,16 +50,20 @@ export function ProgramSource({ program }: { program: NonNullable<Request['progr
         )}
         <button className="quiet" onClick={() => void read()} disabled={busy}>
           <Code2 />
-          {open ? '收起源码' : '查看源码'}
+          {open ? tr('收起源码') : tr('查看源码')}
         </button>
         {open && (
           <button className="quiet" onClick={() => wrap(!wrapped)}>
-            {wrapped ? '关闭自动换行' : '开启自动换行'}
+            {wrapped ? tr('关闭自动换行') : tr('开启自动换行')}
           </button>
         )}
       </div>
       {open && (
-        <pre className={'plain' + (wrapped ? ' soft-lines' : '')} aria-label="程序源码" tabIndex={0}>
+        <pre
+          className={'plain' + (wrapped ? ' soft-lines' : '')}
+          aria-label={tr('程序源码')}
+          tabIndex={0}
+        >
           {content.text}
         </pre>
       )}

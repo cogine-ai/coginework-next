@@ -1,3 +1,5 @@
+import { tr } from './i18n/conversation.ts'
+import { useLanguage } from './i18n/language.ts'
 import { Fragment, memo, useContext, useState, type ReactNode } from 'react'
 import { InlineFiles } from './ReadingLinks.tsx'
 import { decodeNamedCharacterReference } from 'decode-named-character-reference'
@@ -73,7 +75,7 @@ function render(t: MarkedToken, depth: number): ReactNode {
     case 'html':
       return t.raw
     case 'image':
-      return <span>{decode(t.text) || '图片'}</span>
+      return <span>{decode(t.text) || tr('图片')}</span>
     case 'link': {
       const href = t.autolink ? t.href : decode(t.href)
       const label = t.autolink ? (
@@ -122,6 +124,7 @@ function render(t: MarkedToken, depth: number): ReactNode {
 }
 
 const Block = memo(function Block({ token }: { token: MarkedToken }) {
+  useLanguage()
   return render(token, 0)
 })
 export default memo(function Markdown({

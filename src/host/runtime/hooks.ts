@@ -156,6 +156,7 @@ type Gate = Pick<
   | 'kind'
   | 'title'
   | 'detail'
+  | 'translations'
   | 'options'
   | 'fields'
   | 'verification'

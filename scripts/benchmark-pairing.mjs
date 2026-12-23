@@ -90,8 +90,9 @@ try {
     executablePath: process.env.CHROME_PATH ?? (existsSync(mac) ? mac : undefined),
   })
   report.browser = browser.version()
-  const owner = await browser.newPage({ viewport: { width: 1360, height: 866 } })
+  const owner = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1360, height: 866 } })
   const phone = await browser.newPage({
+    locale: 'zh-CN',
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,

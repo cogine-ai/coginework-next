@@ -1,5 +1,8 @@
+import { decisionTitle } from './i18n/decisions.ts'
+import { remainingDetail, requestLabel } from './i18n/receipts.ts'
+import { tr } from './i18n/conversation.ts'
 import { ArrowUpRight } from 'lucide-react'
-import { mayAnswer, openQuestion, requestLabel } from '../src/protocol/decisions.ts'
+import { mayAnswer, openQuestion } from '../src/protocol/decisions.ts'
 import { useDesk } from './context.ts'
 import type { Turn, Remaining } from '../src/protocol/views.ts'
 
@@ -43,17 +46,17 @@ export function NextAction({ turn }: { turn?: Turn }) {
         : 'remaining-' + turn.id + '-' + r.reference
     const action = receipt
       ? owner
-        ? '核对改稿'
-        : '查看改稿 · 写回需主机确认'
+        ? tr('核对改稿')
+        : tr('查看改稿 · 写回需主机确认')
       : canEdit
         ? task.paused
-          ? '处理待办后恢复队列'
-          : '查看未完成项'
-        : '请在控制端或主机继续'
+          ? tr('处理待办后恢复队列')
+          : tr('查看未完成项')
+        : tr('请在控制端或主机继续')
     return (
       <button key={id} onClick={() => focus(id)}>
         <span>
-          {r.detail}
+          {remainingDetail(r)}
           <small>{action}</small>
         </span>
         <ArrowUpRight />
@@ -62,21 +65,21 @@ export function NextAction({ turn }: { turn?: Turn }) {
   }
   if (!q && !reversals.length && !carry.length && !pending.some((r) => r.reference)) return null
   return (
-    <nav className="next-action" aria-label="当前可办事项">
+    <nav className="next-action" aria-label={tr('当前可办事项')}>
       {q && (
         <button onClick={() => focus('decision-' + q.id)}>
           <span>
             <strong>
               {mayAnswer(home, q)
                 ? q.kind === 'question'
-                  ? '在此回复'
+                  ? tr('在此回复')
                   : owner
-                    ? '在主机确认'
-                    : '本机可确认'
+                    ? tr('在主机确认')
+                    : tr('本机可确认')
                 : requestLabel(home, q)}
             </strong>{' '}
-            · {q.title}
-            {!!targets.length && <small>{targets.join('、')}</small>}
+            · {decisionTitle(q)}
+            {!!targets.length && <small>{targets.join(tr('、'))}</small>}
           </span>
           <ArrowUpRight />
         </button>
@@ -84,8 +87,8 @@ export function NextAction({ turn }: { turn?: Turn }) {
       {!!reversals.length && (
         <button onClick={() => focus('original-group-' + turn.id)}>
           <span>
-            撤销 {reversals.length} 份原件的改动
-            <small>{owner ? '核对撤销差异' : '需在主机核对撤销差异'}</small>
+            {tr('撤销 {0} 份原件的改动', reversals.length)}
+            <small>{owner ? tr('核对撤销差异') : tr('需在主机核对撤销差异')}</small>
           </span>
           <ArrowUpRight />
         </button>
@@ -93,9 +96,9 @@ export function NextAction({ turn }: { turn?: Turn }) {
       {pending.filter((r) => r.reference).map(jump)}
       {!!carry.length && (
         <details>
-          <summary>上次仍待处理 · {carry.length} 项</summary>
+          <summary>{tr('上次仍待处理 · {0} 项', carry.length)}</summary>
           {carry.map((r) => (
-            <p key={r.reference}>{r.detail}</p>
+            <p key={r.reference}>{remainingDetail(r)}</p>
           ))}
         </details>
       )}

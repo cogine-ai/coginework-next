@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, GitFork } from 'lucide-react'
 import type { TaskHit } from '../src/protocol/views.ts'
@@ -43,12 +44,13 @@ export function Original({ hit, back }: { hit: TaskHit; back: () => void }) {
   return (
     <>
       <button className="quiet" onClick={back}>
-        <ArrowLeft /> 返回搜索结果
+        <ArrowLeft />
+        {tr(' 返回搜索结果')}
       </button>
       <strong>{hit.title}</strong>
       {data && turn ? (
         <section className="search-origin">
-          <small className="muted">{shortTime(turn.created)} · 你的原话</small>
+          <small className="muted">{tr('{0} · 你的原话', shortTime(turn.created))}</small>
           <p className="plain">{turn.text}</p>
           {data.resources.map((r) => (
             <a key={r.id} href={client.asset(r.id)} download={r.name} className="secondary">
@@ -57,12 +59,12 @@ export function Original({ hit, back }: { hit: TaskHit; back: () => void }) {
           ))}
           {correctionsOf(turn).map((c) => (
             <p key={c.revision} className="plain">
-              这轮的更正 · {c.text}
+              {tr('这轮的更正 · {0}', c.text)}
             </p>
           ))}
           {turn.reply && (
             <>
-              <small className="muted">助手答复</small>
+              <small className="muted">{tr('助手答复')}</small>
               <p className="plain">{turn.reply}</p>
             </>
           )}
@@ -86,11 +88,11 @@ export function Original({ hit, back }: { hit: TaskHit; back: () => void }) {
         {canEdit && turn?.status === 'done' && !hit.archived && (
           <button className="secondary" disabled={busy} onClick={() => void fork()}>
             <GitFork />
-            从这轮分叉
+            {tr('从这轮分叉')}
           </button>
         )}
         <button className="primary" onClick={() => nav(hit.id, hit.agentId)}>
-          打开任务
+          {tr('打开任务')}
         </button>
       </div>
     </>

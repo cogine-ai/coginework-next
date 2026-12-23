@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronUp, ChevronDown, Search, X } from 'lucide-react'
 import {
@@ -93,16 +94,16 @@ export function MaterialFind({
     if (count > 1) move((index + by + count) % count)
   }
   return (
-    <section className="material-find" aria-label="原件查找">
+    <section className="material-find" aria-label={tr('原件查找')}>
       <div className="find-controls">
         <label>
           <Search />
           <input
             type="text"
             autoFocus={!initial}
-            aria-label="查找原文"
+            aria-label={tr('查找原文')}
             maxLength={querySize}
-            placeholder={table ? '关键词或单元格' : '查找原文'}
+            placeholder={table ? tr('关键词或单元格') : tr('查找原文')}
             spellCheck={false}
             value={query}
             autoCapitalize="off"
@@ -129,20 +130,20 @@ export function MaterialFind({
               count ? (
                 index + 1 + ' / ' + count + (result.capped ? '+' : '')
               ) : (
-                '无匹配'
+                tr('无匹配')
               )
             ) : query.trim() && !composing && !error ? (
               <Spinner />
             ) : null}
           </span>
         </label>
-        <IconButton label="上一处匹配" onClick={() => step(-1)} disabled={count < 2}>
+        <IconButton label={tr('上一处匹配')} onClick={() => step(-1)} disabled={count < 2}>
           <ChevronUp />
         </IconButton>
-        <IconButton label="下一处匹配" onClick={() => step(1)} disabled={count < 2}>
+        <IconButton label={tr('下一处匹配')} onClick={() => step(1)} disabled={count < 2}>
           <ChevronDown />
         </IconButton>
-        <IconButton label="关闭查找" onClick={close}>
+        <IconButton label={tr('关闭查找')} onClick={close}>
           <X />
         </IconButton>
       </div>
@@ -150,11 +151,11 @@ export function MaterialFind({
       {hit && (hit.cell || hit.page) && (
         <div className="hit-context">
           {hit.cell ? (
-            <button onClick={() => inspect(hit.cell!, hit)} title="查看完整单元格">
+            <button onClick={() => inspect(hit.cell!, hit)} title={tr('查看完整单元格')}>
               {hit.cell}
             </button>
           ) : (
-            <span>第 {hit.page} 页</span>
+            <span>{tr('第 {0} 页', hit.page)}</span>
           )}
           <span className="hit-before" dir="rtl">
             <bdi>{hit.before}</bdi>
@@ -165,11 +166,13 @@ export function MaterialFind({
       )}
       {direct && direct !== hit?.cell && (
         <button className="open-address" onClick={() => inspect(direct)}>
-          打开单元格 {direct}
+          {tr('打开单元格 {0}', direct)}
         </button>
       )}
       {result?.notice && <small>{result.notice}</small>}
-      {!query && <small>{table ? '在当前工作表内查找' : '查找提取的文字'}，区分大小写</small>}
+      {!query && (
+        <small>{tr('{0}，区分大小写', table ? tr('在当前工作表内查找') : tr('查找提取的文字'))}</small>
+      )}
     </section>
   )
 }
@@ -207,7 +210,7 @@ export function CellReader({
     return () => ac.abort()
   }, [id, cell, sheet, pos])
   return (
-    <Dialog title={'单元格 ' + cell} close={close}>
+    <Dialog title={tr('单元格 {0}', cell)} close={close}>
       {error ? (
         <div className="error" role="alert">
           {error}
@@ -220,14 +223,13 @@ export function CellReader({
             {page.sheet && <strong>{page.sheet}</strong>}
             <span>
               {page.count
-                ? page.offset +
-                  1 +
-                  ' – ' +
-                  (page.offset + page.text.length) +
-                  ' / ' +
-                  page.count +
-                  ' 字符'
-                : '空白单元格'}
+                ? tr(
+                    '{0} – {1} / {2} 字符',
+                    page.offset + 1,
+                    page.offset + page.text.length,
+                    page.count,
+                  )
+                : tr('空白单元格')}
             </span>
           </div>
           {page.text && (
@@ -242,14 +244,14 @@ export function CellReader({
                 disabled={!page.offset}
                 onClick={() => go(Math.max(0, page.offset - cellPageChars))}
               >
-                上一段
+                {tr('上一段')}
               </button>
               <button
                 className="quiet"
                 disabled={page.offset + page.text.length >= page.count}
                 onClick={() => go(page.offset + page.text.length)}
               >
-                下一段
+                {tr('下一段')}
               </button>
             </div>
           )}

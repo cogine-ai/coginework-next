@@ -1,0 +1,7 @@
+order_id,region,category,gross_yuan,refund_yuan
+A101,East,Software,1200,200
+A102,East,Services,850,0
+A103,North,Software,10000,0
+A104,East,Software,600,100
+A105,East,Services,300,300
+A106,South,Services,5000,50

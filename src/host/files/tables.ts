@@ -1,3 +1,4 @@
+import type { Language } from '../../protocol/language.ts'
 import { packBook, cell, line, main } from './xlsx.ts'
 import { parseCents, amountLimit } from '../../protocol/money.ts'
 import { parse } from 'csv-parse/sync'
@@ -290,20 +291,45 @@ export function summarize(data: string[][], region = '', columns: Columns = {}) 
   return { region, rows, groups, summary: amounts(all) }
 }
 
-export function workbook(data: ReturnType<typeof summarize>, source: string) {
+// The workbook stays in its creation language on every later edit. Match its
+// fixed structure, never a user's interface setting, when reopening it.
+const orderTemplates = {
+  'zh-CN': {
+    title: '订单净额  /  ',
+    all: '全部地区',
+    source: '资料版本 ',
+    hint: '    ·    单位 元    ·    修改原金额或退款后可复算',
+    columns: ['单号', '地区', '类别', '原金额', '退款', '净额'],
+    summary: ['类别', '净额', '原金额', '退款', '笔数'],
+    total: '总计',
+    revision: ' · 手动修订',
+  },
+  en: {
+    title: 'Net orders  /  ',
+    all: 'All regions',
+    source: 'Source ',
+    hint: '    ·    CNY    ·    Edit gross or refund to recalculate',
+    columns: ['Order ID', 'Region', 'Category', 'Gross', 'Refund', 'Net'],
+    summary: ['Category', 'Net', 'Gross', 'Refund', 'Orders'],
+    total: 'Total',
+    revision: ' · Manually revised',
+  },
+} as const
+
+export function workbook(
+  data: ReturnType<typeof summarize>,
+  source: string,
+  language: Language = 'zh-CN',
+) {
+  const labels = orderTemplates[language]
   const last = data.rows.length + 4,
     end = last + 1
   const sums = (col: 'D' | 'E' | 'F', field: 'gross' | 'refund' | 'net') =>
     cell(col + end, data.summary[field], 4, 'SUM(' + col + '5:' + col + last + ')')
   const grid = [
-    line(1, cell('A1', '订单净额  /  ' + (!data.region ? '全部地区' : data.region), 1), 36),
-    line(2, cell('A2', '资料版本 ' + source + '    ·    单位 元    ·    修改原金额或退款后可复算', 6)),
-    line(
-      4,
-      ['单号', '地区', '类别', '原金额', '退款', '净额']
-        .map((v, i) => cell('ABCDEF'[i] + '4', v, 2))
-        .join(''),
-    ),
+    line(1, cell('A1', labels.title + (data.region || labels.all), 1), 36),
+    line(2, cell('A2', labels.source + source + labels.hint, 6)),
+    line(4, labels.columns.map((v, i) => cell('ABCDEF'[i] + '4', v, 2)).join('')),
     ...data.rows.map((r, i) => {
       const n = i + 5
       return line(
@@ -316,13 +342,11 @@ export function workbook(data: ReturnType<typeof summarize>, source: string) {
           cell('F' + n, r.net, 4, 'D' + n + '-E' + n),
       )
     }),
-    line(end, cell('A' + end, '总计', 5) + sums('D', 'gross') + sums('E', 'refund') + sums('F', 'net')),
     line(
-      end + 2,
-      ['类别', '净额', '原金额', '退款', '笔数']
-        .map((v, i) => cell('ABCDE'[i] + String(end + 2), v, 2))
-        .join(''),
+      end,
+      cell('A' + end, labels.total, 5) + sums('D', 'gross') + sums('E', 'refund') + sums('F', 'net'),
     ),
+    line(end + 2, labels.summary.map((v, i) => cell('ABCDE'[i] + String(end + 2), v, 2)).join('')),
     ...data.groups.map((g, i) => {
       const n = end + 3 + i
       // Match the exact grouping used by the host. SUMIF treats some labels
@@ -361,13 +385,20 @@ export function adjustReport(
   >,
 ) {
   const sheet = readWorkbook(bytes)
-  const title = sheet[0]?.[0]?.match(/^订单净额  \/  (.+)$/)?.[1]
-  const source = sheet[1]?.[0]?.match(
-    /^资料版本 (.+)    ·    单位 元    ·    修改原金额或退款后可复算$/,
-  )?.[1]
-  const end = sheet.findIndex((r, i) => i >= 4 && r.length === 6 && r[0] === '总计' && !r[1] && !r[2])
+  const heading = sheet[0]?.[0]
+  const caption = sheet[1]?.[0]
+  const language = heading?.startsWith(orderTemplates.en.title) ? 'en' : 'zh-CN'
+  const labels = orderTemplates[language]
+  const title = heading?.startsWith(labels.title) && heading.slice(labels.title.length)
+  const source =
+    caption?.startsWith(labels.source) &&
+    caption.endsWith(labels.hint) &&
+    caption.slice(labels.source.length, -labels.hint.length)
+  const end = sheet.findIndex(
+    (r, i) => i >= 4 && r.length === 6 && r[0] === labels.total && !r[1] && !r[2],
+  )
   check(
-    title && source && sheet[3]?.join('|') === '单号|地区|类别|原金额|退款|净额' && end > 4,
+    title && source && sheet[3]?.join('|') === labels.columns.join('|') && end > 4,
     'wrong_template',
     '只支持修改工作台生成的订单净额工作簿。',
     422,
@@ -383,9 +414,22 @@ export function adjustReport(
   check(previous.gross !== next.gross || previous.refund !== next.refund, 'no_change', '金额未变化')
   row[3] = String(next.gross)
   row[4] = String(next.refund)
-  const data = summarize(sheet.slice(3, end), title === '全部地区' ? '' : title)
+  // This is our validated template. Never infer columns from localized captions:
+  // losing the ID column would silently replace order IDs with row numbers.
+  const [id, region, category, gross, refund] = labels.columns
+  const data = summarize(sheet.slice(3, end), title === labels.all ? '' : title, {
+    id,
+    region,
+    category,
+    gross,
+    refund,
+  })
   check(data.rows.length === end - 4, 'unexpected_rows', '订单行数发生变化，请检查原件。')
-  const file = workbook(data, source.replace(/ · 手动修订$/, '') + ' · 手动修订')
+  const file = workbook(
+    data,
+    source.endsWith(labels.revision) ? source : source + labels.revision,
+    language,
+  )
   return {
     kind: 'adjusted' as const,
     file,

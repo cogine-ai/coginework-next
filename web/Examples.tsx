@@ -1,3 +1,4 @@
+import { tr } from './i18n/workspace.ts'
 import { ArrowUpRight } from 'lucide-react'
 export type Example = 'table' | 'note' | 'design'
 function Paper({ kind }: { kind: Example }) {
@@ -54,12 +55,12 @@ function Paper({ kind }: { kind: Example }) {
 }
 export function Examples({ choose, disabled }: { choose: (e: Example) => void; disabled: boolean }) {
   const cards = [
-    ['table', '分析表格', '汇总订单，生成 Excel'],
-    ['note', '整理笔记', '把想法写成文档'],
-    ['design', '设计海报', '生成可编辑的画布'],
+    ['table', tr('分析表格'), tr('汇总订单，生成 Excel')],
+    ['note', tr('整理笔记'), tr('把想法写成文档')],
+    ['design', tr('设计海报'), tr('生成可编辑的画布')],
   ] as const
   return (
-    <div className="examples" aria-label="试试示例">
+    <div className="examples" aria-label={tr('试试示例')}>
       {cards.map(([id, title, caption]) => (
         <button
           type="button"

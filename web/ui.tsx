@@ -1,3 +1,6 @@
+import { tr } from './i18n/workspace.ts'
+import { language } from './i18n/language.ts'
+import { type CommonMessage } from './i18n/common.ts'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -80,9 +83,9 @@ export function IconButton({
   )
 }
 export function Spinner() {
-  return <LoaderCircle className="spin" aria-label="正在处理" size={17} />
+  return <LoaderCircle className="spin" aria-label={tr('正在处理')} size={17} />
 }
-export const statusName: Record<Task['status'], string> = {
+export const statusName: Record<Task['status'], CommonMessage> = {
   idle: '未开始',
   running: '进行中',
   waiting: '等待处理',
@@ -103,10 +106,10 @@ export function sizeText(n: number) {
       : (n / 1048576).toFixed(1) + ' MB'
 }
 export function shortTime(n: number) {
-  if (!n) return '时间未知'
+  if (!n) return tr('时间未知')
   const date = new Date(n)
   return new Intl.DateTimeFormat(
-    'zh-CN',
+    language(),
     date.toDateString() === new Date().toDateString()
       ? { hour: '2-digit', minute: '2-digit', hour12: false }
       : { month: 'short', day: 'numeric' },
@@ -163,7 +166,7 @@ export function Dialog({
       <div className="dialog-inner">
         <div className="dialog-title">
           <h2>{title}</h2>
-          <IconButton label="关闭" onClick={close}>
+          <IconButton label={tr('关闭')} onClick={close}>
             <X />
           </IconButton>
         </div>

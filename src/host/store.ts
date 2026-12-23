@@ -91,6 +91,7 @@ export type Records = {
     turnId: string
     sourceId: string
     detail?: string
+    translations?: import('../protocol/views.ts').Remaining['translations']
     receipt?: import('../protocol/views.ts').OriginalReceipt
   }
   deviceApprovals: {

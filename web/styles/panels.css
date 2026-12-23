@@ -552,6 +552,16 @@ button.pick-row:hover {
   height: 42px;
   margin-top: 10px;
 }
+.pair-box .language-select {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.pair-box .language-select select {
+  max-width: 66%;
+}
 .pair-symbol {
   width: 38px;
   height: 38px;

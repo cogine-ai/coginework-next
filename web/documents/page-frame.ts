@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import {
   pageEntries,
   controlNames,
@@ -29,12 +30,12 @@ export function mountPage(
 ) {
   const frame = document.createElement('iframe')
   frame.className = 'html-view'
-  frame.title = '交互成果'
+  frame.title = tr('交互成果')
   frame.sandbox.add('allow-scripts')
   frame.referrerPolicy = 'no-referrer'
   frame.src = '/interactive-frame.html'
   let channel: MessagePort | undefined
-  const timer = setTimeout(() => events.error('页面未能及时启动，可重新打开或下载文件。'), 4500)
+  const timer = setTimeout(() => events.error(tr('页面未能及时启动，可重新打开或下载文件。')), 4500)
   const accept = (e: MessageEvent) => {
     if (
       e.source !== frame.contentWindow ||
@@ -50,7 +51,7 @@ export function mountPage(
       if (data?.type === 'change') {
         const parsed = pageEntries.safeParse(data.entries)
         if (parsed.success) events.save?.(parsed.data)
-        else events.error('个人进度格式有误，未保存。')
+        else events.error(tr('个人进度格式有误，未保存。'))
       } else if (data?.type === 'ready') {
         clearTimeout(timer)
         events.ready({
@@ -65,7 +66,7 @@ export function mountPage(
         clearTimeout(timer)
         events.error(
           data.type === 'quota'
-            ? '个人进度已超过 256 KB，最近的改动未保存。'
+            ? tr('个人进度已超过 256 KB，最近的改动未保存。')
             : String(data.reason).slice(0, 250),
           typeof data.observed === 'string' ? data.observed.slice(0, 160) : undefined,
           pageSample.safeParse(data.sample).data,

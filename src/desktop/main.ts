@@ -1,3 +1,5 @@
+import { tr, useMenuLanguage } from './messages.ts'
+import { languagePreference, languageFor, type LanguagePreference } from '../protocol/language.ts'
 import {
   app,
   BrowserWindow,
@@ -97,7 +99,7 @@ function windowFor(url: string) {
     if (!target.startsWith(url + '/')) event.preventDefault()
   })
   window.webContents.on('render-process-gone', (_event, details) => {
-    if (!quitting && details.reason !== 'clean-exit') void recover('工作台页面意外退出', false)
+    if (!quitting && details.reason !== 'clean-exit') void recover(tr('工作台页面意外退出'), false)
   })
   window.once('ready-to-show', focus)
   window.on('close', () => {
@@ -116,7 +118,43 @@ function openWeb() {
   if (!url || !host || !url.startsWith(host.url + '/')) return
   return shell.openExternal(url)
 }
+// The local host may listen on a different port after a restart. Keep the
+// desktop preference with window settings rather than origin-bound web data.
+const preferenceFile = join(profile, 'language')
+function readLanguage() {
+  try {
+    return languagePreference(readFileSync(preferenceFile, 'utf8').trim())
+  } catch {
+    return 'auto'
+  }
+}
+let preference: LanguagePreference = readLanguage()
+let menuLanguage: string | undefined
+function syncLanguage() {
+  const language = languageFor(preference, app.getPreferredSystemLanguages()[0] || app.getLocale())
+  if (menuLanguage !== language) {
+    menuLanguage = language
+    useMenuLanguage(language)
+    installMenu()
+  }
+  return { language, preference }
+}
+
 function integrate() {
+  syncLanguage()
+  ipcMain.handle('cw:language', (event, value: unknown) => {
+    if (!trusted(event.sender) || event.senderFrame !== event.sender.mainFrame)
+      throw Error('Workspace unavailable')
+    if (value !== undefined && value === languagePreference(value)) {
+      preference = languagePreference(value)
+      try {
+        writeFileSync(preferenceFile, preference, { mode: 0o600 })
+      } catch {
+        // Keep the in-memory choice even if the profile is read-only.
+      }
+    }
+    return syncLanguage()
+  })
   registerCompanion(trusted)
   ipcMain.handle('cw:launcher', (event): DesktopLaunch | undefined => {
     if (!trusted(event.sender) || event.senderFrame !== event.sender.mainFrame) return
@@ -134,7 +172,7 @@ function integrate() {
   ipcMain.handle('cw:folder', async (event) => {
     if (!win || !trusted(event.sender)) return
     const result = await dialog.showOpenDialog(win, {
-      title: '选择工作目录',
+      title: tr('选择工作目录'),
       properties: ['openDirectory'],
     })
     return result.canceled ? undefined : result.filePaths[0]
@@ -188,38 +226,41 @@ function integrate() {
     })
     notification.show()
   })
+}
+
+function installMenu() {
   const menu: MenuItemConstructorOptions[] = [
     ...(mac ? [{ role: 'appMenu' as const }] : []),
     {
-      label: '工作台',
+      label: tr('工作台'),
       submenu: [
         {
-          label: '新建任务',
+          label: tr('新建任务'),
           accelerator: 'CmdOrCtrl+Shift+O',
           click: () => {
             focus()
             win?.webContents.send('cw:new')
           },
         },
-        { label: '在浏览器打开', click: () => void openWeb() },
+        { label: tr('在浏览器打开'), click: () => void openWeb() },
         { type: 'separator' },
-        { role: 'close', label: '关闭窗口' },
-        ...(!mac ? [{ role: 'quit' as const, label: '退出' }] : []),
+        { role: 'close', label: tr('关闭窗口') },
+        ...(!mac ? [{ role: 'quit' as const, label: tr('退出') }] : []),
       ],
     },
-    { role: 'editMenu', label: '编辑' },
+    { role: 'editMenu', label: tr('编辑') },
     {
-      label: '显示',
+      label: tr('显示'),
       submenu: [
-        { role: 'reload', label: '重新载入' },
+        { role: 'reload', label: tr('重新载入') },
         { type: 'separator' },
-        { role: 'resetZoom', label: '实际大小' },
-        { role: 'zoomIn', label: '放大' },
-        { role: 'zoomOut', label: '缩小' },
-        { role: 'togglefullscreen', label: '切换全屏' },
+        { role: 'resetZoom', label: tr('实际大小') },
+        { role: 'zoomIn', label: tr('放大') },
+        { role: 'zoomOut', label: tr('缩小') },
+        { role: 'togglefullscreen', label: tr('切换全屏') },
       ],
     },
-    { role: 'windowMenu', label: '窗口' },
+    { role: 'windowMenu', label: tr('窗口') },
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu))
 }
@@ -236,9 +277,9 @@ async function recover(detail: string, restartHost: boolean) {
     const { response } = await dialog.showMessageBox({
       type: 'warning',
       title: 'CogineWork Next',
-      message: restartHost ? '工作主机无法继续运行' : '需要重新载入工作台',
+      message: restartHost ? tr('工作主机无法继续运行') : tr('需要重新载入工作台'),
       detail,
-      buttons: ['重试', '退出'],
+      buttons: [tr('重试'), tr('退出')],
       defaultId: 0,
       cancelId: 1,
     })
@@ -263,7 +304,7 @@ function start() {
   if (quitting || boot) return
   boot = (async () => {
     host ??= await backend(root, () => {
-      if (!quitting) void recover('已提交的工作保留在本机。可以重新启动主机。', true)
+      if (!quitting) void recover(tr('已提交的工作保留在本机。可以重新启动主机。'), true)
     })
     if (quitting) return
     if (!win) await windowFor(host.url)
@@ -271,7 +312,7 @@ function start() {
     else focus()
   })()
     .catch((err) => {
-      void recover(err instanceof Error ? err.message : '启动失败', true)
+      void recover(err instanceof Error ? err.message : tr('启动失败'), true)
     })
     .finally(() => {
       boot = undefined

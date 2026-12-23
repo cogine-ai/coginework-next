@@ -1,3 +1,6 @@
+import { modelName, modelProvider } from './i18n/labels.ts'
+import { tr } from './i18n/extensions.ts'
+import { language } from './i18n/language.ts'
 import { useEffect, useState } from 'react'
 import { ChevronRight, RefreshCw } from 'lucide-react'
 import { tokens, type UsageReport } from '../src/protocol/usage.ts'
@@ -6,13 +9,13 @@ import { Dialog, IconButton, Spinner, shortTime, statusName } from './ui.tsx'
 import { useDesk } from './context.ts'
 import { client, message } from './state/session.ts'
 
-const number = (n: number) => n.toLocaleString('zh-CN')
+const number = (n: number) => n.toLocaleString(language())
 const keys = ['input', 'cacheRead', 'cacheWrite', 'output'] as const
-const labels = { input: '输入', cacheRead: '缓存读取', cacheWrite: '缓存写入', output: '输出' }
+const labels = { input: '输入', cacheRead: '缓存读取', cacheWrite: '缓存写入', output: '输出' } as const
 function detail(u: Usage) {
   return keys
     .filter((k) => u[k])
-    .map((k) => labels[k] + ' ' + number(u[k]!))
+    .map((k) => tr(labels[k]) + ' ' + number(u[k]!))
     .join(' · ')
 }
 
@@ -33,9 +36,9 @@ function Totals({ report }: { report: UsageReport }) {
   return (
     <>
       <section className="usage-summary">
-        <small>已报告的用量 · {number(attempts)} 次执行</small>
+        <small>{tr('已报告的用量 · {0} 次执行', number(attempts))}</small>
         <div>
-          <strong>{sum ? number(sum) : '暂无数据'}</strong>
+          <strong>{sum ? number(sum) : tr('暂无数据')}</strong>
           {sum > 0 && ' tokens'}
         </div>
         {sum > 0 && (
@@ -51,7 +54,7 @@ function Totals({ report }: { report: UsageReport }) {
                 .map((k) => (
                   <span key={k}>
                     <i className={k} />
-                    {labels[k]} {number(total[k])}
+                    {tr(labels[k])} {number(total[k])}
                   </span>
                 ))}
             </div>
@@ -59,48 +62,53 @@ function Totals({ report }: { report: UsageReport }) {
         )}
         {(!!missing || !!partial) && (
           <small>
-            {[
-              missing ? number(missing) + ' 次未报告' : '',
-              partial ? number(partial) + ' 次仅报告部分用量' : '',
-            ]
-              .filter(Boolean)
-              .join('，')}
-            ，实际用量可能更高。
+            {tr(
+              '{0}，实际用量可能更高。',
+              [
+                missing ? tr('{0} 次未报告', number(missing)) : '',
+                partial ? tr('{0} 次仅报告部分用量', number(partial)) : '',
+              ]
+                .filter(Boolean)
+                .join(tr('，')),
+            )}
           </small>
         )}
       </section>
       <section>
-        <h3>按模型</h3>
+        <h3>{tr('按模型')}</h3>
         {models.map((row) => {
           const m = home.models.find((m) => m.id === row.model)
           const u = row.usage
           const status = [
-            row.attempts + ' 次执行',
-            row.failed && row.failed + ' 次失败',
-            row.stopped && row.stopped + ' 次停止',
-            row.missing && row.missing + ' 次未报告',
-            row.partial && row.partial + ' 次部分报告',
+            tr('{0} 次执行', row.attempts),
+            row.failed && tr('{0} 次失败', row.failed),
+            row.stopped && tr('{0} 次停止', row.stopped),
+            row.missing && tr('{0} 次未报告', row.missing),
+            row.partial && tr('{0} 次部分报告', row.partial),
           ]
             .filter(Boolean)
             .join(' · ')
           return (
             <div key={row.model} className="usage-model">
               <div className="line">
-                <b className="wrap">{m ? m.provider + ' / ' + m.name : row.model}</b>
+                <b className="wrap">{m ? modelProvider(m) + ' / ' + modelName(m) : row.model}</b>
                 <span className="push" />
-                <b>{u ? number(tokens(u)) : '未报告'}</b>
+                <b>{u ? number(tokens(u)) : tr('未报告')}</b>
               </div>
               <small>{status}</small>
               {u && (
                 <small>
                   {detail(u)}
-                  {u.reasoning ? '（含推理 ' + number(u.reasoning) + '）' : ''}
+                  {u.reasoning ? tr('（含推理 {0}）', number(u.reasoning)) : ''}
                 </small>
               )}
               {u?.cost != null && (
                 <small>
-                  {row.unpriced || row.missing || row.partial ? '已知部分' : '模型'}估算费用{' '}
-                  {u.cost < 0.0001 ? '低于 $0.0001' : '$' + u.cost.toFixed(4)}
+                  {tr(
+                    '{0}估算费用 {1}',
+                    row.unpriced || row.missing || row.partial ? tr('已知部分') : tr('模型'),
+                    u.cost < 0.0001 ? tr('低于 $0.0001') : '$' + u.cost.toFixed(4),
+                  )}
                 </small>
               )}
             </div>
@@ -132,21 +140,21 @@ export function UsagePanel() {
     return () => abort.abort()
   }, [refresh, days])
   return (
-    <Dialog title="模型用量" close={() => modal()}>
+    <Dialog title={tr('模型用量')} close={() => modal()}>
       <div className="dialog-body usage">
         <div className="line">
           <select
-            aria-label="用量统计范围"
+            aria-label={tr('用量统计范围')}
             value={days}
             onChange={(e) => range(Number(e.target.value))}
           >
-            <option value={1}>过去 24 小时</option>
-            <option value={7}>过去 7 天</option>
-            <option value={30}>过去 30 天</option>
-            <option value={90}>过去 90 天</option>
+            <option value={1}>{tr('过去 24 小时')}</option>
+            <option value={7}>{tr('过去 7 天')}</option>
+            <option value={30}>{tr('过去 30 天')}</option>
+            <option value={90}>{tr('过去 90 天')}</option>
           </select>
           <span className="push" />
-          <IconButton label="刷新用量" onClick={() => update((n) => n + 1)}>
+          <IconButton label={tr('刷新用量')} onClick={() => update((n) => n + 1)}>
             <RefreshCw />
           </IconButton>
         </div>
@@ -155,12 +163,12 @@ export function UsagePanel() {
         ) : !report ? (
           <Spinner />
         ) : !report.models.length ? (
-          <p className="muted">这段时间没有已结束的模型工作。本地工具不消耗模型用量。</p>
+          <p className="muted">{tr('这段时间没有已结束的模型工作。本地工具不消耗模型用量。')}</p>
         ) : (
           <>
             <Totals report={report} />
             <section>
-              <h3>最近执行</h3>
+              <h3>{tr('最近执行')}</h3>
               {report.recent.map((run) => (
                 <button
                   key={run.id}
@@ -173,13 +181,18 @@ export function UsagePanel() {
                   <span>
                     {run.title}
                     <small>
-                      {shortTime(run.finished!)} · 第 {run.attempt} 次尝试 · {statusName[run.status]}
+                      {tr(
+                        '{0} · 第 {1} 次尝试 · {2}',
+                        shortTime(run.finished!),
+                        run.attempt,
+                        tr(statusName[run.status]),
+                      )}
                     </small>
                   </span>
                   <small>
                     {run.usage
-                      ? (run.usage.partial ? '至少 ' : '') + number(tokens(run.usage)) + ' tokens'
-                      : '未报告'}
+                      ? (run.usage.partial ? tr('至少 ') : '') + number(tokens(run.usage)) + ' tokens'
+                      : tr('未报告')}
                   </small>
                   <ChevronRight />
                 </button>
@@ -188,7 +201,9 @@ export function UsagePanel() {
           </>
         )}
         <small>
-          只统计本机记录的模型执行，按结束时间归入区间。重试单独计入，复制历史不重复计量。费用为估算值，实际结算以服务方为准。
+          {tr(
+            '只统计本机记录的模型执行，按结束时间归入区间。重试单独计入，复制历史不重复计量。费用为估算值，实际结算以服务方为准。',
+          )}
         </small>
       </div>
     </Dialog>

@@ -152,16 +152,29 @@ export function skillPrograms(work: Work, catalog: ReturnType<typeof extensionCa
       '取回 ' + (call.outputs.join('、') || '程序文字输出'),
       '本机程序可能访问其他资源。只允许你信任的代码运行。',
     ].join('\n')
-    return { program, detail, call, engine, inputs, documents, name, t, parameters }
+    const english = {
+      title: 'Allow ' + program.path + ' to run on the host?',
+      detail: [
+        entry.name + ' · ' + entry.version,
+        (engine === 'node' ? 'Node.js' : 'Python 3') + ' · Temporary directory',
+        'Arguments: ' + JSON.stringify(call.args),
+        'Inputs: ' +
+          (inputs.map((r) => (r.path ?? r.name) + ' · ' + r.hash.slice(0, 10)).join(', ') || 'None'),
+        'Return: ' + (call.outputs.join(', ') || 'Program text output'),
+        'Local programs may access other resources. Only run code you trust.',
+      ].join('\n'),
+    }
+    return { program, detail, english, call, engine, inputs, documents, name, t, parameters }
   }
   const permission: Permission = (call, job) => {
     if (call.name !== 'run_skill') return
     try {
-      const { name, program, detail } = prepare(job, call.arguments)
+      const { name, program, detail, english } = prepare(job, call.arguments)
       checkPending(work, job, name)
       return {
         kind: 'permission',
         title: '允许在主机运行 ' + program.path + '？',
+        translations: { en: english },
         detail,
         program,
         options: ['允许一次', '拒绝'],

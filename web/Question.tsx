@@ -1,9 +1,13 @@
+import { translation } from './i18n/language.ts'
+import { decisionTitle, decisionDetail, decisionOption } from './i18n/decisions.ts'
+import { requestLabel } from './i18n/receipts.ts'
+import { tr } from './i18n/conversation.ts'
 import { RichText } from './Deferred.tsx'
 import { ProgramSource } from './ProgramSource.tsx'
 import { useEffect, useState } from 'react'
 import { ChevronDown, CornerDownRight, Check, FileSearch, RotateCw } from 'lucide-react'
 import type { Request, Turn } from '../src/protocol/views.ts'
-import { mayAnswer, requestLabel, openQuestion } from '../src/protocol/decisions.ts'
+import { mayAnswer, openQuestion } from '../src/protocol/decisions.ts'
 import { useDesk } from './context.ts'
 import { replyKey, type ReplyDraft as Draft } from './state/replies.ts'
 import { read, save } from './state/drafts.ts'
@@ -18,11 +22,12 @@ function answers(draft: Draft) {
 function CheckDetails({ turn, q }: { turn: Turn; q: Request }) {
   const { tool } = useDesk()
   const proof = q.verification!
+  const localized = translation(proof)
   return (
     <>
       {proof.targets.length > 0 && <div className="check-target">{proof.targets.join(' · ')}</div>}
       <div className="check-facts">
-        {proof.lines.map((line, i) => (
+        {(localized?.lines ?? proof.lines).map((line, i) => (
           <span key={i}>
             <Check />
             {line}
@@ -31,10 +36,10 @@ function CheckDetails({ turn, q }: { turn: Turn; q: Request }) {
         {proof.after && (
           <span>
             <RotateCw />
-            {proof.after}
+            {localized?.after ?? proof.after}
           </span>
         )}
-        {!proof.lines.length && <span>未配置写入前检查，请核对目标和参数。</span>}
+        {!proof.lines.length && <span>{tr('未配置写入前检查，请核对目标和参数。')}</span>}
         {turn.sources
           ?.filter((s) => proof.sourceIds.includes(s.id))
           .map((s) => (
@@ -44,12 +49,12 @@ function CheckDetails({ turn, q }: { turn: Turn; q: Request }) {
               onClick={() => tool({ type: 'resource', resource: s.resource })}
             >
               <FileSearch />
-              查看依据 {s.server} / {s.tool}
+              {tr('查看依据 {0} / {1}', s.server, s.tool)}
             </button>
           ))}
       </div>
       <div className="check-params">
-        <small>即将提交的参数</small>
+        <small>{tr('即将提交的参数')}</small>
         <pre>{q.detail.slice(proof.parametersAt)}</pre>
       </div>
     </>
@@ -58,7 +63,7 @@ function CheckDetails({ turn, q }: { turn: Turn; q: Request }) {
 
 function MethodDiff({ detail }: { detail: string }) {
   return (
-    <pre className="diff method-diff" aria-label="拟更新的方法内容">
+    <pre className="diff method-diff" aria-label={tr('拟更新的方法内容')}>
       {detail.split('\n').map((line, i) => (
         <span
           key={i}
@@ -107,37 +112,37 @@ function TryMethod({ turn, q, done }: { turn: Turn; q: Request; done: boolean })
     <>
       {c.trialTaskId && (
         <button className="quiet" onClick={() => nav(c.trialTaskId)}>
-          查看试用任务
+          {tr('查看试用任务')}
         </button>
       )}
       {!done && (
         <button className="quiet" disabled={busy} onClick={() => expand(!show)}>
-          {show ? '收起试用' : '先拿另一份材料试用'}
+          {show ? tr('收起试用') : tr('先拿另一份材料试用')}
         </button>
       )}
       {!done && show && (
         <div className="method-trial">
           <textarea
-            aria-label="试用要求和材料"
+            aria-label={tr('试用要求和材料')}
             value={text}
             maxLength={64000}
-            placeholder="粘贴另一份材料，或选择文件并说明要检查什么"
+            placeholder={tr('粘贴另一份材料，或选择文件并说明要检查什么')}
             onChange={(e) => change(e.target.value)}
           />
           <input
             type="file"
-            aria-label="添加试用材料"
+            aria-label={tr('添加试用材料')}
             multiple
             onChange={(e) => select(Array.from(e.target.files ?? []))}
           />
-          <small>将单独试用一次。原任务继续等你确认，方法库保持不变。</small>
+          <small>{tr('将单独试用一次。原任务继续等你确认，方法库保持不变。')}</small>
           {problem && <p role="alert">{problem}</p>}
           <button
             className="secondary"
             disabled={busy || !text.trim() || files.length > 24}
             onClick={() => void start()}
           >
-            开始独立试用
+            {tr('开始独立试用')}
           </button>
         </div>
       )}
@@ -161,7 +166,7 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
     const next = draft.slice()
     next[index] = d
     setDraft(next)
-    if (!save(sessionStorage, key, next)) setProblem('这个标签页无法暂存输入，请在刷新前提交。')
+    if (!save(sessionStorage, key, next)) setProblem(tr('这个标签页无法暂存输入，请在刷新前提交。'))
   }
   useEffect(() => {
     if (q.answer !== undefined) save(sessionStorage, key, null)
@@ -190,23 +195,21 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
   }
   return (
     <div id={'decision-' + q.id} tabIndex={-1} className={'question ' + (done ? 'answered' : '')}>
-      <strong>{q.title}</strong>
+      <strong>{decisionTitle(q)}</strong>
       {q.basis && (
         <details className="steps">
           <summary>
-            提问时的资料版本
+            {tr('提问时的资料版本')}
             <ChevronDown aria-hidden />
           </summary>
           {q.basis.materials.map((r) => (
             <p key={r.resourceId}>
               {r.name} · {r.hash.slice(0, 10)}
-              {r.policy === 'snapshot' ? ' · 快照' : ''}
+              {r.policy === 'snapshot' ? tr(' · 快照') : ''}
             </p>
           ))}
           {q.basis.editions.map((e) => (
-            <p key={e.id}>
-              {e.name} · 第 {e.version} 版
-            </p>
+            <p key={e.id}>{tr('{0} · 第 {1} 版', e.name, e.version)}</p>
           ))}
           {turn.sources
             ?.filter((s) => q.basis!.sources.includes(s.id))
@@ -215,20 +218,20 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
                 {s.server} / {s.tool} · {s.resource.hash.slice(0, 10)}
               </p>
             ))}
-          {q.basis.more && <small>列出部分版本，操作前需核对最新资料。</small>}
+          {q.basis.more && <small>{tr('列出部分版本，操作前需核对最新资料。')}</small>}
         </details>
       )}
-      {!!q.basis?.changed?.length && <small>答复时发现资料已变化 · {q.basis.changed.join('、')}</small>}
-      {q.decidedBy && <small>由{q.decidedBy}处理</small>}
+      {!!q.basis?.changed?.length && (
+        <small>{tr('答复时发现资料已变化 · {0}', q.basis.changed.join(tr('、')))}</small>
+      )}
+      {q.decidedBy && <small>{tr('由{0}处理', q.decidedBy)}</small>}
       {!done && home.access === 'control' && q.decision && mayAnswer(home, q) && (
-        <small>
-          本机已获授权 · {q.decision.server} / {q.decision.tool}
-        </small>
+        <small>{tr('本机已获授权 · {0} / {1}', q.decision.server, q.decision.tool)}</small>
       )}
       {q.verification ? (
         done ? (
           <details className="steps">
-            <summary>查看当时的依据和参数</summary>
+            <summary>{tr('查看当时的依据和参数')}</summary>
             <CheckDetails turn={turn} q={q} />
           </details>
         ) : (
@@ -237,14 +240,14 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
       ) : q.methodChange?.base && q.detail ? (
         done ? (
           <details className="steps">
-            <summary>查看当时的改动</summary>
-            <MethodDiff detail={q.detail} />
+            <summary>{tr('查看当时的改动')}</summary>
+            <MethodDiff detail={decisionDetail(q)} />
           </details>
         ) : (
-          <MethodDiff detail={q.detail} />
+          <MethodDiff detail={decisionDetail(q)} />
         )
       ) : (
-        q.detail && (!q.fields || (!canEdit && !done)) && <pre>{q.detail}</pre>
+        q.detail && (!q.fields || (!canEdit && !done)) && <pre>{decisionDetail(q)}</pre>
       )}
       {q.methodChange && <TryMethod turn={turn} q={q} done={done} />}
       {!done && home.access === 'owner' && q.program && <ProgramSource program={q.program} />}
@@ -253,19 +256,21 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
           <CornerDownRight />
           {q.methodChange?.saved ? (
             <span>
-              已保存「{q.methodChange.saved.name}」第 {q.methodChange.saved.revision} 版
+              {tr('已保存「{0}」第 {1} 版', q.methodChange.saved.name, q.methodChange.saved.revision)}
               {q.methodChange.base &&
                 q.methodChange.saved.id !== q.methodChange.base.id &&
-                ' · 独立副本，原方法未变'}
+                tr(' · 独立副本，原方法未变')}
             </span>
           ) : q.handoff && q.answer ? (
             q.answer === '允许一次' ? (
-              '已处理，已交回助手'
+              tr('已处理，已交回助手')
             ) : (
-              '保留人工接管'
+              tr('保留人工接管')
             )
+          ) : q.answer !== undefined ? (
+            decisionOption(q, q.answer)
           ) : (
-            (q.answer ?? '问题已关闭')
+            tr('问题已关闭')
           )}
         </p>
       ) : canEdit && mayAnswer(home, q) ? (
@@ -284,11 +289,11 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
               >
                 {q.handoff
                   ? option === '允许一次'
-                    ? '已处理，交还助手'
-                    : '暂不交还'
+                    ? tr('已处理，交还助手')
+                    : tr('暂不交还')
                   : q.methodChange?.base && option === '允许一次'
-                    ? '确认更新方法'
-                    : option}
+                    ? tr('确认更新方法')
+                    : decisionOption(q, option)}
               </button>
             ))}
           </div>
@@ -306,7 +311,7 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
                 <fieldset key={i} disabled={busy}>
                   <legend>
                     {i + 1}. {prompt}
-                    {multiple && !!choices.length && <small>可多选</small>}
+                    {multiple && !!choices.length && <small>{tr('可多选')}</small>}
                   </legend>
                   {!!choices.length && (
                     <div className="line">
@@ -334,14 +339,14 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
                     </div>
                   )}
                   <input
-                    aria-label={'填写' + prompt}
+                    aria-label={tr('填写{0}', prompt)}
                     maxLength={2000}
                     placeholder={
                       !choices.length
-                        ? '输入回答…'
+                        ? tr('输入回答…')
                         : multiple
-                          ? '还可以补充其他选项…'
-                          : '或填写其他答案…'
+                          ? tr('还可以补充其他选项…')
+                          : tr('或填写其他答案…')
                     }
                     value={row.text}
                     onChange={(e) =>
@@ -355,11 +360,9 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
               )
             })}
             <div className="line">
-              <span>
-                已答 {count} / {complete.length}
-              </span>
+              <span>{tr('已答 {0} / {1}', count, complete.length)}</span>
               <button className="primary" disabled={busy || count !== complete.length}>
-                提交回答
+                {tr('提交回答')}
               </button>
             </div>
           </form>
@@ -372,47 +375,47 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
             }}
           >
             <input
-              aria-label="回答问题"
-              placeholder="输入回答…"
+              aria-label={tr('回答问题')}
+              placeholder={tr('输入回答…')}
               maxLength={64000}
               value={answer}
               disabled={busy}
               onChange={(e) => change(0, { selected: [], text: e.target.value })}
             />
             <button className="primary" disabled={busy || !answer.trim()}>
-              回复
+              {tr('回复')}
             </button>
           </form>
         )
       ) : (
-        <p>{requestLabel(home, q)}。</p>
+        <p>{tr('{0}。', requestLabel(home, q))}</p>
       )}
       {q.preparation?.history.map((p, i) => (
         <div className="prepare-history" key={i}>
           <small>
             {p.drafts?.length && p.end !== undefined
-              ? '已保存 ' +
-                p.drafts.filter((d) => d.artifactId).length +
-                ' / ' +
-                p.drafts.length +
-                ' 份准备稿'
+              ? tr(
+                  '已保存 {0} / {1} 份准备稿',
+                  p.drafts.filter((d) => d.artifactId).length,
+                  p.drafts.length,
+                )
               : p.end !== undefined
-                ? '已整理'
+                ? tr('已整理')
                 : done
-                  ? '准备记录'
-                  : '等待期间正在准备'}{' '}
+                  ? tr('准备记录')
+                  : tr('等待期间正在准备')}{' '}
             · {p.goal}
           </small>
           {p.drafts?.map((d) => (
             <small key={d.name}>
               {d.name} ·{' '}
               {d.issue
-                ? '需复查 · ' + d.issue
+                ? tr('需复查 · {0}', d.issue)
                 : d.artifactId
-                  ? '已保存独立草稿'
+                  ? tr('已保存独立草稿')
                   : done || p.end !== undefined
-                    ? '未提前保存'
-                    : '待准备'}
+                    ? tr('未提前保存')
+                    : tr('待准备')}
             </small>
           ))}
           {p.summary && <RichText text={p.summary} />}
@@ -434,7 +437,7 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
         (q.yielded || turn.steps.some((step) => step.name === 'ask_user')) && (
           <details className="steps">
             <summary>
-              暂不答复，先做其他准备
+              {tr('暂不答复，先做其他准备')}
               <ChevronDown aria-hidden />
             </summary>
             <form
@@ -470,21 +473,21 @@ export function Question({ turn, q }: { turn: Turn; q: Request }) {
               }}
             >
               <input
-                aria-label="独立准备要求"
-                placeholder="不依赖这次答复的查阅或整理工作"
+                aria-label={tr('独立准备要求')}
+                placeholder={tr('不依赖这次答复的查阅或整理工作')}
                 maxLength={1200}
                 value={preparation}
                 onChange={(e) => prepare(e.target.value)}
               />
               <input
-                aria-label="独立草稿文件名"
+                aria-label={tr('独立草稿文件名')}
                 value={draftNames}
                 onChange={(e) => setDraftNames(e.target.value)}
-                placeholder="可选 · 草稿文件名，用逗号分隔"
+                placeholder={tr('可选 · 草稿文件名，用逗号分隔')}
                 maxLength={1210}
               />
               <button className="secondary" disabled={busy || !preparation.trim()}>
-                先准备
+                {tr('先准备')}
               </button>
             </form>
           </details>

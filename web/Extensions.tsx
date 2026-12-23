@@ -1,3 +1,4 @@
+import { tr } from './i18n/extensions.ts'
 import { ConnectorDetails } from './ConnectorDetails.tsx'
 import { useState, useEffect } from 'react'
 import { Blocks, ChevronRight, FileText, Plug, Plus, RefreshCw, Terminal } from 'lucide-react'
@@ -19,7 +20,7 @@ const title = {
   connector: '添加 MCP 服务',
   detail: '连接器详情',
   remove: '移除连接器',
-}
+} as const
 export function Extensions() {
   const { modal, session, toast, modalTurn } = useDesk()
   const [view, set] = useState<ExtensionView>()
@@ -65,7 +66,7 @@ export function Extensions() {
   const rev = view?.revision ?? ''
   const selectedConfig = view?.entries.find((e) => e.source === 'mcp' && e.id === selected)
   return (
-    <Dialog title={title[mode]} close={() => modal()}>
+    <Dialog title={tr(title[mode])} close={() => modal()}>
       <div className="dialog-body">
         {mode === 'clients' && <DesktopClients back={() => open()} />}
         {mode === 'skill' && (
@@ -73,7 +74,7 @@ export function Extensions() {
             busy={busy}
             back={() => open()}
             save={(id, markdown, documents) =>
-              change({ kind: 'skill', revision: rev, id, markdown, documents }, '已导入技能')
+              change({ kind: 'skill', revision: rev, id, markdown, documents }, tr('已导入技能'))
             }
           />
         )}
@@ -82,7 +83,10 @@ export function Extensions() {
             busy={busy}
             back={() => open()}
             save={(config, credential) =>
-              change({ kind: 'connector', revision: rev, config, credential }, '已连接 ' + config.id)
+              change(
+                { kind: 'connector', revision: rev, config, credential },
+                tr('已连接 {0}', config.id),
+              )
             }
           />
         )}
@@ -95,36 +99,36 @@ export function Extensions() {
               authorize={(credential) =>
                 change(
                   { kind: 'credential', id: selected, revision: rev, credential },
-                  credential ? '临时令牌已更新' : '临时令牌已清除',
+                  credential ? tr('临时令牌已更新') : tr('临时令牌已清除'),
                 )
               }
             />
             <div className="actions">
               <button className="quiet danger" onClick={() => open('remove')}>
-                移除连接
+                {tr('移除连接')}
               </button>
               <span className="push" />
               <button className="secondary" onClick={() => open()}>
-                返回
+                {tr('返回')}
               </button>
             </div>
           </>
         )}
         {mode === 'remove' && (
           <>
-            <p>移除服务「{selected}」的本机设置？已产生的结果会保留。</p>
+            <p>{tr('移除服务「{0}」的本机设置？已产生的结果会保留。', selected)}</p>
             <div className="actions">
               <button className="quiet" onClick={() => open('detail')}>
-                取消
+                {tr('取消')}
               </button>
               <button
                 className="secondary danger"
                 disabled={busy}
                 onClick={() =>
-                  void change({ kind: 'remove', revision: rev, id: selected }, '已移除连接')
+                  void change({ kind: 'remove', revision: rev, id: selected }, tr('已移除连接'))
                 }
               >
-                确认移除
+                {tr('确认移除')}
               </button>
             </div>
           </>
@@ -135,23 +139,26 @@ export function Extensions() {
               <button className="pick-row" onClick={() => open('clients')}>
                 <Terminal />
                 <span>
-                  从其他应用使用工作台<small>复制本机 MCP、ACP 或命令行配置</small>
+                  {tr('从其他应用使用工作台')}
+                  <small>{tr('复制本机 MCP、ACP 或命令行配置')}</small>
                 </span>
                 <ChevronRight />
               </button>
             )}
             <details className="clip-help">
-              <summary>从 Chrome 摘录网页和表格</summary>
+              <summary>{tr('从 Chrome 摘录网页和表格')}</summary>
               <p>
-                解压后打开 <code>chrome://extensions</code>
-                ，启用开发者模式，选择「加载已解压的扩展程序」。
+                {tr('解压后打开 ')}
+                <code>chrome://extensions</code>
+                {tr('，启用开发者模式，选择「加载已解压的扩展程序」。')}
               </p>
               <p>
-                在目标网页点击扩展，选择要使用的内容。此工作台的本机端口是{' '}
-                <strong>{location.port || 80}</strong>。
+                {tr('在目标网页点击扩展，选择要使用的内容。此工作台的本机端口是 ')}
+                <strong>{location.port || 80}</strong>
+                {tr('。')}
               </p>
               <a href="/coginework-browser.zip" className="secondary" download>
-                下载浏览器扩展
+                {tr('下载浏览器扩展')}
               </a>
             </details>
             {(['skill', 'mcp', 'plugin', 'builtin'] as const).map((source) => {
@@ -161,7 +168,14 @@ export function Extensions() {
               return (
                 <section key={source}>
                   <h3>
-                    {{ skill: '技能', mcp: 'MCP 服务', plugin: '原生工具', builtin: '配置' }[source]}
+                    {
+                      {
+                        skill: tr('技能'),
+                        mcp: tr('MCP 服务'),
+                        plugin: tr('原生工具'),
+                        builtin: tr('配置'),
+                      }[source]
+                    }
                   </h3>
                   {entries.map((entry) => {
                     const label = (
@@ -171,11 +185,13 @@ export function Extensions() {
                           {entry.name}
                           <small className="wrap">
                             {entry.detail || entry.id}
-                            {entry.documentCount ? ' · ' + entry.documentCount + ' 份参考资料' : ''}
+                            {entry.documentCount ? tr(' · {0} 份参考资料', entry.documentCount) : ''}
                           </small>
                           <SkillManifest value={entry.dependencies} />
                           {entry.temporary && entry.available && (
-                            <small>{entry.temporary.active ? '临时令牌已启用' : '需要临时令牌'}</small>
+                            <small>
+                              {entry.temporary.active ? tr('临时令牌已启用') : tr('需要临时令牌')}
+                            </small>
                           )}
                         </span>
                       </>
@@ -200,7 +216,7 @@ export function Extensions() {
                         {entry.version && (source === 'skill' || source === 'mcp') && (
                           <button
                             className="quiet"
-                            aria-label={(entry.available ? '停用' : '启用') + entry.name}
+                            aria-label={(entry.available ? tr('停用') : tr('启用')) + entry.name}
                             disabled={busy}
                             onClick={() =>
                               void change({
@@ -212,7 +228,7 @@ export function Extensions() {
                               })
                             }
                           >
-                            {entry.available ? '停用' : '启用'}
+                            {entry.available ? tr('停用') : tr('启用')}
                           </button>
                         )}
                       </div>
@@ -222,7 +238,8 @@ export function Extensions() {
                     <button className="pick-row" onClick={() => open('skill')}>
                       <Plus />
                       <span>
-                        导入技能<small>让助手按已有的 SKILL.md 工作</small>
+                        {tr('导入技能')}
+                        <small>{tr('让助手按已有的 SKILL.md 工作')}</small>
                       </span>
                     </button>
                   )}
@@ -230,7 +247,8 @@ export function Extensions() {
                     <button className="pick-row" onClick={() => open('connector')}>
                       <Plus />
                       <span>
-                        添加 MCP 服务<small>连接本机程序或 HTTP 服务，选择可用工具</small>
+                        {tr('添加 MCP 服务')}
+                        <small>{tr('连接本机程序或 HTTP 服务，选择可用工具')}</small>
                       </span>
                     </button>
                   )}
@@ -238,7 +256,7 @@ export function Extensions() {
               )
             })}
             <small className="muted">
-              在主机编辑 skills 目录或 extensions.json 后，点击重新加载即可更新。
+              {tr('在主机编辑 skills 目录或 extensions.json 后，点击重新加载即可更新。')}
             </small>
           </>
         )}
@@ -252,15 +270,15 @@ export function Extensions() {
             <button
               className="quiet"
               disabled={busy}
-              onClick={() => void change({ kind: 'reload' }, '扩展已重新加载')}
+              onClick={() => void change({ kind: 'reload' }, tr('扩展已重新加载'))}
             >
               <RefreshCw />
-              重新加载
+              {tr('重新加载')}
             </button>
             <span className="push" />
             {(busy || (!view && !error)) && <Spinner />}
             <button className="primary" onClick={() => modal()}>
-              完成
+              {tr('完成')}
             </button>
           </div>
         )}

@@ -1,3 +1,5 @@
+import { assistantName } from '../i18n/labels.ts'
+import { tr } from '../i18n/dialogs.ts'
 import { Original } from '../Original.tsx'
 import { useState, useEffect } from 'react'
 import { FileClock, ArchiveRestore, Search } from 'lucide-react'
@@ -48,7 +50,7 @@ export default function History({ archived }: { archived: boolean }) {
     }
   }, [archived, q, limit, home.cursor])
   return (
-    <Page title={original ? '原始对话' : archived ? '已归档' : '搜索任务'}>
+    <Page title={original ? tr('原始对话') : archived ? tr('已归档') : tr('搜索任务')}>
       {original ? (
         <Original hit={original} back={() => view(undefined)} />
       ) : (
@@ -57,7 +59,7 @@ export default function History({ archived }: { archived: boolean }) {
             <Search />
             <input
               autoFocus
-              placeholder="按标题或对话原文搜索"
+              placeholder={tr('按标题或对话原文搜索')}
               value={q}
               onChange={(e) => {
                 change(e.target.value)
@@ -73,8 +75,8 @@ export default function History({ archived }: { archived: boolean }) {
                   <span>
                     {t.title}
                     <small>
-                      {home.agents.find((a) => a.id === t.agentId)?.name} · {statusName[t.status]} ·{' '}
-                      {shortTime(t.updated)}
+                      {assistantName(home.agents.find((a) => a.id === t.agentId))} ·{' '}
+                      {tr(statusName[t.status])} · {shortTime(t.updated)}
                     </small>
                     {t.match && t.match.kind !== 'tasks' && (
                       <small className="search-excerpt">{t.match.excerpt}</small>
@@ -83,7 +85,7 @@ export default function History({ archived }: { archived: boolean }) {
                 </button>
                 {t.match?.kind === 'turns' && (
                   <button className="quiet" onClick={() => view(t)}>
-                    查看原文
+                    {tr('查看原文')}
                   </button>
                 )}
                 {t.match?.kind === 'artifacts' && (
@@ -93,14 +95,14 @@ export default function History({ archived }: { archived: boolean }) {
                       nav(t.id, t.agentId, { type: 'artifact', id: t.match!.id })
                     }}
                   >
-                    打开成果
+                    {tr('打开成果')}
                   </button>
                 )}
                 {archived && canEdit && (
                   <IconButton
-                    label="恢复任务"
+                    label={tr('恢复任务')}
                     onClick={() =>
-                      act({ kind: 'task.update', taskId: t.id, archived: false }, '已恢复任务')
+                      act({ kind: 'task.update', taskId: t.id, archived: false }, tr('已恢复任务'))
                     }
                   >
                     <ArchiveRestore />
@@ -115,15 +117,15 @@ export default function History({ archived }: { archived: boolean }) {
             ) : !hits.length ? (
               <p className="muted">
                 {q
-                  ? '未找到匹配任务'
+                  ? tr('未找到匹配任务')
                   : archived
-                    ? '还没有归档任务。'
-                    : '开始第一项工作后，就能在这里查找。'}
+                    ? tr('还没有归档任务。')
+                    : tr('开始第一项工作后，就能在这里查找。')}
               </p>
             ) : null}
             {hasMore && (
               <button className="quiet" onClick={() => more((v) => v + 60)}>
-                加载更多
+                {tr('加载更多')}
               </button>
             )}
           </div>

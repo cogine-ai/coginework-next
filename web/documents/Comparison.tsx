@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import { useEffect, useState } from 'react'
 import type { Change } from 'diff'
 import type { Edition } from '../../src/protocol/views.ts'
@@ -25,17 +26,17 @@ export function Comparison({
       .then((previous) => {
         if (controller.signal.aborted) return
         if (previous.kind !== 'text' || previous.text.length !== previous.count)
-          return warn('长文档请下载原件后比较。')
+          return warn(tr('长文档请下载原件后比较。'))
         worker = new Worker(new URL('./compare.worker.ts', import.meta.url), { type: 'module' })
         worker.onerror = (event) => {
           event.preventDefault()
-          if (!controller.signal.aborted) warn('暂时无法比较，请关闭后重试。')
+          if (!controller.signal.aborted) warn(tr('暂时无法比较，请关闭后重试。'))
           worker?.terminate()
         }
         worker.onmessage = ({ data }: { data: Change[] | null }) => {
           if (!controller.signal.aborted) {
             if (data) show(data)
-            else warn('差异过大，请下载原件后比较。')
+            else warn(tr('差异过大，请下载原件后比较。'))
           }
           worker?.terminate()
         }
@@ -54,9 +55,9 @@ export function Comparison({
   return (
     <>
       <div className="compare-keys">
-        <span>− 第 {before.version} 版</span>
+        <span>{tr('− 第 {0} 版', before.version)}</span>
         <span>＋ {label}</span>
-        {changes.every((d) => !d.added && !d.removed) && <small>正文相同</small>}
+        {changes.every((d) => !d.added && !d.removed) && <small>{tr('正文相同')}</small>}
       </div>
       <pre className="diff">
         {changes.map((d, i) => (

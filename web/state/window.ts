@@ -1,3 +1,4 @@
+import { tr } from '../i18n/devices.ts'
 import { useSyncExternalStore } from 'react'
 import type { WindowRequest, WindowResult } from '../../src/protocol/window.ts'
 import { client, message } from './session.ts'
@@ -72,7 +73,7 @@ export async function attachWindow(device: Companion, warn: (m: string) => void)
     }
   }
   void listen().catch((error) => {
-    if (!signal.aborted) warn('窗口连接结束。' + message(error))
+    if (!signal.aborted) warn(tr('窗口连接结束。{0}', message(error)))
     end()
   })
 }
@@ -84,7 +85,7 @@ export async function connectBrowser(warn: (m: string) => void) {
   history.replaceState(null, '', location.pathname)
   async function call<T>(body: object): Promise<T> {
     const result = await chrome.runtime.sendMessage(bridge!, { kind: 'window', control, ...body })
-    if (!result) throw Error('请在目标标签页重新打开扩展。')
+    if (!result) throw Error(tr('请在目标标签页重新打开扩展。'))
     return result as T
   }
   const { label } = await call<{ label: string }>({})

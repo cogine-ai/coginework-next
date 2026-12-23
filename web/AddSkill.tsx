@@ -1,3 +1,4 @@
+import { tr } from './i18n/extensions.ts'
 import { useState, useMemo } from 'react'
 import { FileText, FolderOpen } from 'lucide-react'
 import { SkillManifest } from './SkillManifest.tsx'
@@ -24,12 +25,12 @@ async function inspect(files: File[], folder: boolean) {
     path: folder ? file.webkitRelativePath.split('/').slice(1).join('/') : 'SKILL.md',
   }))
   const main = rows.filter((r) => r.path === 'SKILL.md')
-  if (main.length !== 1) throw Error('请选择直接包含 SKILL.md 的技能目录。')
-  if (main[0]!.file.size > 128000) throw Error('SKILL.md 超过 128 KB，请缩短正文。')
+  if (main.length !== 1) throw Error(tr('请选择直接包含 SKILL.md 的技能目录。'))
+  if (main[0]!.file.size > 128000) throw Error(tr('SKILL.md 超过 128 KB，请缩短正文。'))
   const markdown = await read(main[0]!.file)
   const available = rows.filter((r) => documentPath(r.path))
   const byPath = new Map(available.map((r) => [r.path, r.file]))
-  if (available.length !== byPath.size) throw Error('目录有重名文件，请核对。')
+  if (available.length !== byPath.size) throw Error(tr('目录有重名文件，请核对。'))
   const walk = collectSkill(
     markdown,
     available.map((r) => ({ path: r.path, size: r.file.size })),
@@ -78,7 +79,7 @@ export function AddSkill({ save, back, busy }: SkillProps) {
       warn(
         e instanceof Error && e.constructor === Error
           ? e.message
-          : '请检查文件是否可读，并使用 UTF-8 编码。',
+          : tr('请检查文件是否可读，并使用 UTF-8 编码。'),
       )
     } finally {
       loadingFiles(false)
@@ -91,13 +92,13 @@ export function AddSkill({ save, back, busy }: SkillProps) {
         if (!loading && !busy && !error) void save(id, markdown, selected.length ? selected : undefined)
       }}
     >
-      <p>选择文件、导入目录，或直接粘贴技能内容。</p>
+      <p>{tr('选择文件、导入目录，或直接粘贴技能内容。')}</p>
       <div className="fields">
         <label className="secondary skill-folder">
           <FileText />
-          选择 SKILL.md
+          {tr('选择 SKILL.md')}
           <input
-            aria-label="技能文件"
+            aria-label={tr('技能文件')}
             type="file"
             disabled={busy || loading}
             accept=".md,text/markdown"
@@ -106,7 +107,7 @@ export function AddSkill({ save, back, busy }: SkillProps) {
         </label>
         <label className="secondary skill-folder">
           <FolderOpen />
-          选择技能目录
+          {tr('选择技能目录')}
           <input
             type="file"
             disabled={busy || loading}
@@ -120,15 +121,13 @@ export function AddSkill({ save, back, busy }: SkillProps) {
       </div>
       {loading && (
         <p className="muted" role="status">
-          正在读取目录…
+          {tr('正在读取目录…')}
         </p>
       )}
       <SkillManifest value={dependencies} expanded />
       {documents.length > 0 && (
         <details className="skill-documents" open>
-          <summary>
-            配套文件 · 已选 {selected.length} / {documents.length}
-          </summary>
+          <summary>{tr('配套文件 · 已选 {0} / {1}', selected.length, documents.length)}</summary>
           <div>
             {documents.map((d) => (
               <div key={d.path} className="line">
@@ -147,10 +146,10 @@ export function AddSkill({ save, back, busy }: SkillProps) {
                   {d.path}
                 </label>
                 <details>
-                  <summary>预览</summary>
+                  <summary>{tr('预览')}</summary>
                   <pre className="plain">
                     {binaryPath(d.path)
-                      ? '静态资源 · ' + Math.floor((d.text.length * 3) / 4) + ' 字节'
+                      ? tr('静态资源 · {0} 字节', Math.floor((d.text.length * 3) / 4))
                       : d.text.slice(0, 2000)}
                     {!binaryPath(d.path) && d.text.length > 2000 ? '…' : ''}
                   </pre>
@@ -160,53 +159,53 @@ export function AddSkill({ save, back, busy }: SkillProps) {
           </div>
         </details>
       )}
-      {skipped > 0 && <p className="muted">已跳过 {skipped} 个未引用或格式不支持的文件。</p>}
+      {skipped > 0 && <p className="muted">{tr('已跳过 {0} 个未引用或格式不支持的文件。', skipped)}</p>}
       <label className="field">
-        技能标识
+        {tr('技能标识')}
         <input
           value={id}
           required
           pattern="[A-Za-z0-9_\-]+"
           maxLength={64}
-          placeholder="用英文、数字、下划线或短横线命名"
+          placeholder={tr('用英文、数字、下划线或短横线命名')}
           onChange={(e) => name(e.target.value)}
         />
       </label>
       <label className="field">
-        技能内容
+        {tr('技能内容')}
         <textarea
           required
           rows={documents.length ? 4 : 7}
           value={markdown}
           maxLength={128000}
-          placeholder={
-            '---\nname: 订单复核\ndescription: 月底对账\n---\n逐项核对退款与地区，列出异常订单。'
-          }
+          placeholder={tr(
+            '---\nname: 订单复核\ndescription: 月底对账\n---\n逐项核对退款与地区，列出异常订单。',
+          )}
           onChange={(e) => body(e.target.value)}
         />
       </label>
       <small className="muted">
-        说明与参考资料可按需发送给模型。导入时不会运行代码。
-        {dependencies.runnable.length > 0 && '使用时只有主机逐次确认后才能运行程序。'}
+        {tr('说明与参考资料可按需发送给模型。导入时不会运行代码。')}
+        {dependencies.runnable.length > 0 && tr('使用时只有主机逐次确认后才能运行程序。')}
       </small>
       {error && (
         <p className="error" role="alert">
           {error}
           <button className="quiet" type="button" onClick={() => warn('')}>
-            继续编辑
+            {tr('继续编辑')}
           </button>
         </p>
       )}
       <div className="actions skill-actions">
         <button className="quiet" type="button" onClick={back} disabled={busy}>
-          返回
+          {tr('返回')}
         </button>
         <button
           className="primary"
           type="submit"
           disabled={!markdown.trim() || busy || loading || !!error}
         >
-          保存技能
+          {tr('保存技能')}
         </button>
       </div>
     </form>

@@ -1,9 +1,13 @@
-import { hitLabel } from '../src/protocol/watch.ts'
+import { receiptLabel, readbackLabel, coverage } from './i18n/receipts.ts'
+import { hitLabel, describeSelection } from './i18n/tables.ts'
+import { assistantName, modelName, displayedReply } from './i18n/labels.ts'
+import { tr } from './i18n/conversation.ts'
+import { language, translation } from './i18n/language.ts'
+import { type CommonMessage, labelFor } from './i18n/common.ts'
 import { MethodLearning } from './MethodLearning.tsx'
-import { describeSelection } from '../src/protocol/analysis.ts'
 import { randomId } from '../src/protocol/envelope.ts'
 import { FileReferences, ReadingLinks, SampleRow } from './ReadingLinks.tsx'
-import { receiptLabel, readbackLabel, needsFollowUp } from '../src/protocol/outcome.ts'
+import { needsFollowUp } from '../src/protocol/outcome.ts'
 import { FollowUps } from './FollowUps.tsx'
 import { RemainingWork } from './RemainingWork.tsx'
 import { OriginalChanges } from './OriginalChanges.tsx'
@@ -18,7 +22,6 @@ import { NextAction } from './NextAction.tsx'
 import { Submitted } from './Submitted.tsx'
 import { turnFiles, currentDelegations } from '../src/protocol/revisions.ts'
 import { editionOf, deliveryTarget, verifiedFiles } from '../src/protocol/delivery.ts'
-import { coverage } from '../src/protocol/source.ts'
 import { EditPrompt } from './EditPrompt.tsx'
 import { QueueRow } from './QueueRow.tsx'
 import { RichText } from './Deferred.tsx'
@@ -49,7 +52,7 @@ import { client, message, useLive } from './state/session.ts'
 import { useDesk } from './context.ts'
 import { Avatar, FileIcon, IconButton, shortTime, sizeText, Spinner } from './ui.tsx'
 
-const labels: Record<string, string> = {
+const labels: Record<string, CommonMessage> = {
   read_material: '查看材料',
   check_delivery: '核对交付依据',
   compare_states: '核对前后变化',
@@ -103,10 +106,10 @@ function LookupLinks({ lookup, steps }: { lookup: NonNullable<Step['lookup']>; s
   const info =
     skipped &&
     [
-      skipped.binary && '非 UTF-8 文本 ' + skipped.binary + ' 份',
-      skipped.oversize && '超过 2 MB ' + skipped.oversize + ' 份',
-      skipped.unreadable && '无法读取 ' + skipped.unreadable + ' 份',
-      skipped.unlisted && '部分目录未列完',
+      skipped.binary && tr('非 UTF-8 文本 {0} 份', skipped.binary),
+      skipped.oversize && tr('超过 2 MB {0} 份', skipped.oversize),
+      skipped.unreadable && tr('无法读取 {0} 份', skipped.unreadable),
+      skipped.unlisted && tr('部分目录未列完'),
     ]
       .filter(Boolean)
       .join(' · ')
@@ -120,12 +123,12 @@ function LookupLinks({ lookup, steps }: { lookup: NonNullable<Step['lookup']>; s
             s.reading.resource.path === hit.path &&
             s.reading.resource.hash === hit.hash,
         )?.reading?.resource
-        const label = hit.path + ' 第 ' + hit.line + ' 行'
+        const label = tr('{0} 第 {1} 行', hit.path, hit.line)
         return ref ? (
           <button
             className="quiet hit-source"
             key={hit.path}
-            aria-label={'定位命中 ' + label}
+            aria-label={tr('定位命中 {0}', label)}
             onClick={() =>
               tool({
                 type: 'resource',
@@ -139,7 +142,7 @@ function LookupLinks({ lookup, steps }: { lookup: NonNullable<Step['lookup']>; s
             <ArrowUpRight />
           </button>
         ) : (
-          <small key={hit.path}>{label} · 仅检索到片段</small>
+          <small key={hit.path}>{tr('{0} · 仅检索到片段', label)}</small>
         )
       })}
     </>
@@ -150,14 +153,14 @@ function Steps({ steps }: { steps: Step[] }) {
     <details className="steps">
       <summary>
         <Workflow />
-        {steps.length} 个操作
+        {tr('{0} 个操作', steps.length)}
         <ChevronDown />
       </summary>
       {steps.map((s) => (
         <div key={s.id} className="step-row">
           {s.status === 'done' ? <Check /> : s.status === 'error' ? <TriangleAlert /> : <Spinner />}
           <div>
-            {labels[s.name] ?? s.name.replace(/^cw_(.+)_[a-f0-9]{12}$/, '插件 · $1')}
+            {labelFor(labels, s.name) ?? s.name.replace(/^cw_(.+)_[a-f0-9]{12}$/, tr('插件 · $1'))}
             {s.summary && <small>{s.summary}</small>}
             {s.lookup && <LookupLinks lookup={s.lookup} steps={steps} />}
           </div>
@@ -176,7 +179,7 @@ function Reply({ turn, busy }: { turn: Turn; busy: boolean }) {
         {frame.text && <div className="plain live-text">{frame.text}</div>}
         <span className="doing" role="status">
           <Spinner />
-          主机暂时无法保存，正在重试。请检查存储空间。
+          {tr('主机暂时无法保存，正在重试。请检查存储空间。')}
         </span>
       </>
     )
@@ -184,7 +187,7 @@ function Reply({ turn, busy }: { turn: Turn; busy: boolean }) {
     return (
       <span className="doing">
         <Spinner />
-        正在停止…
+        {tr('正在停止…')}
       </span>
     )
   if (turn.status === 'waiting') return null
@@ -197,18 +200,18 @@ function Reply({ turn, busy }: { turn: Turn; busy: boolean }) {
       <>
         <details className="steps" key={turn.correction.revision}>
           <summary>
-            查看调整前的草稿
+            {tr('查看调整前的草稿')}
             <ChevronDown />
           </summary>
           <div className="plain">{frame.text}</div>
         </details>
         <span className="doing" role="status">
           <Spinner />
-          正在等待模型接收补充要求…
+          {tr('正在等待模型接收补充要求…')}
         </span>
       </>
     )
-  const text = frame?.text ?? turn.reply
+  const text = frame?.text ?? displayedReply(turn)
   if (!text && !frame?.step && frame?.modelWait) return <ModelProgress wait={frame.modelWait} />
   return text ? (
     <div className={busy ? 'live-text' : undefined}>
@@ -220,7 +223,7 @@ function Reply({ turn, busy }: { turn: Turn; busy: boolean }) {
   ) : (
     <span className="doing">
       <Spinner />
-      {frame?.step ? (labels[frame.step] ?? frame.step) : '正在处理…'}
+      {frame?.step ? (labelFor(labels, frame.step) ?? frame.step) : tr('正在处理…')}
     </span>
   )
 }
@@ -244,7 +247,7 @@ function DeliveryEvidence({
     >
       <summary>
         <Check />
-        <span>交付依据 · {proof.keys.join(' / ')}</span>
+        <span>{tr('交付依据 · {0}', proof.keys.join(' / '))}</span>
         <ChevronDown />
       </summary>
       {proof.inputs.map((input) => {
@@ -255,7 +258,7 @@ function DeliveryEvidence({
         const label = (
           <span>
             {input.name}
-            <small>{values.join('、') || '核对原单'}</small>
+            <small>{values.join(tr('、')) || tr('核对原单')}</small>
           </span>
         )
         return source?.hash === input.hash ? (
@@ -271,11 +274,11 @@ function DeliveryEvidence({
         ) : (
           <div key={input.resourceId} className="pick-row">
             {label}
-            <small>当时的原件不可用</small>
+            <small>{tr('当时的原件不可用')}</small>
           </div>
         )
       })}
-      <small className="muted">这里保留了交付时核对的版本。</small>
+      <small className="muted">{tr('这里保留了交付时核对的版本。')}</small>
     </details>
   )
 }
@@ -330,72 +333,78 @@ export function ResultFile({ file, turn }: { file: Artifact; turn?: Turn }) {
               ? file.name.replace(/\.cwcut\.json$/, '')
               : projectName(file, selected)}
           </span>
-          {selected.version !== file.version && <span>最新第 {file.version} 版</span>}
+          {selected.version !== file.version && <span>{tr('最新第 {0} 版', file.version)}</span>}
         </span>
         <small>
-          {independent ? '独立草稿 · ' : ''}
-          {superseded ? '先前输出 · ' : ''}第 {selected.version} 版 ·{' '}
-          {selected.adjustment
-            ? '修订后合计 ' + yuan(selected.adjustment.total) + ' 元'
-            : selected.report
-              ? selected.report.rows + ' 笔 · 净额 ' + yuan(selected.report.net) + ' 元'
-              : file.kind === 'cut'
-                ? '短片工程'
-                : file.kind === 'design'
-                  ? selected.bundle
-                    ? '海报工程 · 含图片'
-                    : '分层海报'
-                  : sizeText(selected.resource.size)}
+          {tr(
+            '{0}{1}第 {2} 版 · {3}',
+            independent ? tr('独立草稿 · ') : '',
+            superseded ? tr('先前输出 · ') : '',
+            selected.version,
+            selected.adjustment
+              ? tr('修订后合计 {0} 元', yuan(selected.adjustment.total))
+              : selected.report
+                ? tr('{0} 笔 · 净额 {1} 元', selected.report.rows, yuan(selected.report.net))
+                : file.kind === 'cut'
+                  ? tr('短片工程')
+                  : file.kind === 'design'
+                    ? selected.bundle
+                      ? tr('海报工程 · 含图片')
+                      : tr('分层海报')
+                    : sizeText(selected.resource.size),
+          )}
         </small>
         {selected.trial && (
           <small>
             {selected.trial.state === 'passed'
-              ? '已试用' +
-                (selected.trial.action?.next?.length
-                  ? '连续 ' + (selected.trial.action.next.length + 1) + ' 步'
-                  : selected.trial.action
-                    ? '「' +
-                      (selected.trial.controls?.[0] ?? selected.trial.action.target).slice(0, 30) +
-                      '」'
-                    : '') +
-                ' · ' +
-                (selected.trial.pending
-                  ? '另有待核对操作'
-                  : selected.trial.action?.reopen
-                    ? '重开后进度保留'
-                    : '操作符合预期')
+              ? tr(
+                  '已试用{0} · {1}',
+                  selected.trial.action?.next?.length
+                    ? tr('连续 {0} 步', selected.trial.action.next.length + 1)
+                    : selected.trial.action
+                      ? tr(
+                          '「{0}」',
+                          (selected.trial.controls?.[0] ?? selected.trial.action.target).slice(0, 30),
+                        )
+                      : '',
+                  selected.trial.pending
+                    ? tr('另有待核对操作')
+                    : selected.trial.action?.reopen
+                      ? tr('重开后进度保留')
+                      : tr('操作符合预期'),
+                )
               : selected.trial.state === 'opened'
-                ? '可打开 · 尚未试用控件'
+                ? tr('可打开 · 尚未试用控件')
                 : selected.trial.state === 'observed'
-                  ? '已操作 · 尚未核对结果'
+                  ? tr('已操作 · 尚未核对结果')
                   : selected.trial.state === 'failed'
-                    ? '试用未通过 · 文件可查看'
-                    : '已保存 · 尚未试用'}
+                    ? tr('试用未通过 · 文件可查看')
+                    : tr('已保存 · 尚未试用')}
           </small>
         )}
         {proof && !gap && (
           <small>
             {proof.sourceName} · {describeSelection(proof.selection)} ·{' '}
-            {proof.result === 'matched' ? '已逐格核对 ' + proof.actual + ' 条' : '待核对'}
+            {proof.result === 'matched' ? tr('已逐格核对 {0} 条', proof.actual) : tr('待核对')}
           </small>
         )}
-        {gap && <small>草稿 · {gap.detail}</small>}
+        {gap && <small>{tr('草稿 · {0}', gap.detail)}</small>}
         {selected.report?.gross !== undefined && selected.report.refund !== undefined && (
           <small>
-            原金额 {yuan(selected.report.gross)} · 退款 {yuan(selected.report.refund)}
+            {tr('原金额 {0} · 退款 {1}', yuan(selected.report.gross), yuan(selected.report.refund))}
           </small>
         )}
         {queued && (
           <small>
             {queued.held || item?.task.paused
-              ? '还有一条要求等你发送，本版未包含'
-              : '后续要求排队中，本版未包含'}
+              ? tr('还有一条要求等你发送，本版未包含')
+              : tr('后续要求排队中，本版未包含')}
           </small>
         )}
         {verified && !gap && (
           <span className="verified-file" title={verified.name + ' · ' + verified.hash}>
             <Check />
-            {receipt?.archive ? '已核对工程包' : '已核对原件'} · {verified.hash.slice(0, 10)}
+            {receipt?.archive ? tr('已核对工程包') : tr('已核对原件')} · {verified.hash.slice(0, 10)}
           </span>
         )}
       </span>
@@ -434,7 +443,7 @@ function Exchange({
   }
   const model = home.models.find((m) => m.id === turn.model)
   return (
-    <article className="exchange" data-turn={turn.id} aria-label="对话轮次">
+    <article className="exchange" data-turn={turn.id} aria-label={tr('对话轮次')}>
       {editing && (
         <EditPrompt
           turn={turn}
@@ -447,14 +456,14 @@ function Exchange({
       <Submitted turn={turn} resources={resources} />
       {turn.schedule?.hit && (
         <details className="steps">
-          <summary>计划命中 {hitLabel(turn.schedule.hit)}</summary>
-          {turn.schedule.hit.label} · 附件为本次命中的快照
+          <summary>{tr('计划命中 {0}', hitLabel(turn.schedule.hit))}</summary>
+          {tr('{0} · 附件为本次命中的快照', turn.schedule.hit.label)}
         </details>
       )}
       <div className="assistant-head">
         <Avatar agent={agent} />
-        <strong>{agent.name}</strong>
-        <span>{model?.name ?? turn.model}</span>
+        <strong>{assistantName(agent)}</strong>
+        <span>{model ? modelName(model) : turn.model}</span>
         <span className="push" />
         <time>{shortTime(turn.created)}</time>
       </div>
@@ -462,42 +471,42 @@ function Exchange({
         {owner && (turn.experiment || turn.lesson) && <MethodLearning turn={turn} />}
         {turn.example && (
           <details className="steps" open={!busy}>
-            <summary>公开样例 · 验收条件</summary>
+            <summary>{tr('公开样例 · 验收条件')}</summary>
             <p className="plain">{turn.example.checks}</p>
             {turn.example.results?.map((r, i) => (
               <p key={i}>
-                {r.passed ? '已核对' : '未通过'} · {r.text}
+                {r.passed ? tr('已核对') : tr('未通过')} · {r.text}
               </p>
             ))}
             {!!turn.example.results && !turn.example.results.length && (
-              <small>请按以上条件核对实际结果。</small>
+              <small>{tr('请按以上条件核对实际结果。')}</small>
             )}
           </details>
         )}
         {turn.methodTrial && (
           <button className="quiet parent-link" onClick={() => nav(turn.methodTrial!.taskId)}>
-            试用「{turn.methodTrial.name}」 · 返回原任务
+            {tr('试用「{0}」 · 返回原任务', turn.methodTrial.name)}
           </button>
         )}
         {turn.sample && (busy || !turn.reply) && <SampleRow sample={turn.sample} />}
         {turn.recovery && (
           <details className="steps">
             <summary>
-              已恢复工作
-              {turn.recovery.completed > 0 && ' · 保留 ' + turn.recovery.completed + ' 个已完成步骤'}
+              {tr('已恢复工作')}
+              {turn.recovery.completed > 0 && tr(' · 保留 {0} 个已完成步骤', turn.recovery.completed)}
             </summary>
             <small>
-              重启时 ·{' '}
-              {
+              {tr(
+                '重启时 · {0} · 待处理 {1} 项',
                 {
-                  waiting: '等待回复',
-                  verify: '有外部操作需要核对',
-                  stopping: '正在停止',
-                  changed: '收到新要求',
-                  resume: '继续处理',
-                }[turn.recovery.mode]
-              }{' '}
-              · 待处理 {turn.recovery.pending.length} 项
+                  waiting: tr('等待回复'),
+                  verify: tr('有外部操作需要核对'),
+                  stopping: tr('正在停止'),
+                  changed: tr('收到新要求'),
+                  resume: tr('继续处理'),
+                }[turn.recovery.mode],
+                turn.recovery.pending.length,
+              )}
             </small>
           </details>
         )}
@@ -506,27 +515,31 @@ function Exchange({
           <div className="muted" role="status">
             {
               {
-                blocked: '重复提交条件未满足',
-                polling: '本次查询没有新进展',
-                cycle: '原件中的线索回到起点',
-                repeated: '多次查到相同内容',
-                budget: '已预留时间整理答案',
-                requested: '已收到结束检索的要求',
-                rounds: '即将达到本轮调用上限',
+                blocked: tr('重复提交条件未满足'),
+                polling: tr('本次查询没有新进展'),
+                cycle: tr('原件中的线索回到起点'),
+                repeated: tr('多次查到相同内容'),
+                budget: tr('已预留时间整理答案'),
+                requested: tr('已收到结束检索的要求'),
+                rounds: tr('即将达到本轮调用上限'),
               }[turn.synthesis.reason]
             }
-            {busy ? '，正在整理已有资料。' : '。本轮查阅 ' + turn.synthesis.reads + ' 次。'}
+            {busy ? tr('，正在整理已有资料。') : tr('。本轮查阅 {0} 次。', turn.synthesis.reads)}
           </div>
         )}
         {busy && turn.answerRepair && !checking && (
           <div className="muted" role="status">
-            正在根据已有结果补写答复，不重复执行操作。
+            {tr('正在根据已有结果补写答复，不重复执行操作。')}
           </div>
         )}
         {!!turn.delegations?.length && (
-          <section className="team-reads" aria-label="并行查证">
+          <section className="team-reads" aria-label={tr('并行查证')}>
             <strong>
-              并行查证 · {readers.filter((d) => d.state === 'done').length} / {readers.length}
+              {tr(
+                '并行查证 · {0} / {1}',
+                readers.filter((d) => d.state === 'done').length,
+                readers.length,
+              )}
             </strong>
             {turn.delegations.map((d) => (
               <div className="turn-change" key={d.turnId}>
@@ -535,15 +548,15 @@ function Exchange({
                     {d.assistant} · {d.question}
                   </span>
                   <small>
-                    {!readers.includes(d) && '此前 · '}
+                    {!readers.includes(d) && tr('此前 · ')}
                     {
                       {
-                        running: '查阅中',
-                        waiting: '等待回复',
-                        done: '已返回',
-                        partial: '待补充',
-                        failed: '失败',
-                        stopped: '已停止',
+                        running: tr('查阅中'),
+                        waiting: tr('等待回复'),
+                        done: tr('已返回'),
+                        partial: tr('待补充'),
+                        failed: tr('失败'),
+                        stopped: tr('已停止'),
                       }[d.state]
                     }
                   </small>
@@ -551,10 +564,10 @@ function Exchange({
                 </button>
                 {d.result && (
                   <details>
-                    <summary>查证结果 · {d.sourceCount ?? d.sources.length} 份依据</summary>
+                    <summary>{tr('查证结果 · {0} 份依据', d.sourceCount ?? d.sources.length)}</summary>
                     {((d.sourceCount ?? 0) > d.sources.length ||
                       (d.resultLength ?? 0) > d.result.length) && (
-                      <small>当前仅展示部分内容，点击上方查证任务查看全部。</small>
+                      <small>{tr('当前仅展示部分内容，点击上方查证任务查看全部。')}</small>
                     )}
                     <p>{d.result}</p>
                     {d.sources.map((f) => (
@@ -563,7 +576,7 @@ function Exchange({
                         className="quiet"
                         onClick={() => tool({ type: 'resource', resource: f })}
                       >
-                        {d.cited?.includes(f.id) && '已引用 · '}
+                        {d.cited?.includes(f.id) && tr('已引用 · ')}
                         {f.path ?? f.name}
                         <ArrowUpRight />
                       </button>
@@ -585,7 +598,7 @@ function Exchange({
                 className={action.state === 'confirmed' || action.replacedBy ? 'muted' : 'attention'}
               >
                 {[
-                  action.name === 'window/action' ? '窗口操作' : action.name,
+                  action.name === 'window/action' ? tr('窗口操作') : action.name,
                   action.target,
                   receiptLabel(action),
                 ]
@@ -597,7 +610,7 @@ function Exchange({
                   {readbackLabel(action.readback)}
                   {action.state === 'unknown' &&
                     action.readback.status === 'matched' &&
-                    '，本次提交仍待确认'}
+                    tr('，本次提交仍待确认')}
                 </span>
               )}
               {observation && (
@@ -605,7 +618,8 @@ function Exchange({
                   className="quiet"
                   onClick={() => tool({ type: 'resource', resource: observation.resource })}
                 >
-                  查看核对记录 <ArrowUpRight />
+                  {tr('查看核对记录 ')}
+                  <ArrowUpRight />
                 </button>
               )}
             </div>
@@ -614,12 +628,13 @@ function Exchange({
         {!!turn.calculations?.length && (
           <details className="steps calculations">
             <summary>
-              复算 · {turn.calculations.length} 项<ChevronDown />
+              {tr('复算 · {0} 项', turn.calculations.length)}
+              <ChevronDown />
             </summary>
-            <small>助手选择取值与算式，主机独立计算</small>
+            <small>{tr('助手选择取值与算式，主机独立计算')}</small>
             {turn.calculations.map((c, i) => (
               <div key={i}>
-                {c.duringPreparation && <small>等待期间试算</small>}
+                {c.duringPreparation && <small>{tr('等待期间试算')}</small>}
                 <strong>{c.label}</strong>　
                 <code>
                   {c.expression} → {c.value}
@@ -646,11 +661,11 @@ function Exchange({
         {((turn.status === 'failed' && deliveryTarget(turn)) || checking || followUp) && turn.reply ? (
           <details className="steps">
             <summary>
-              {checking || followUp ? '查看初稿' : '查看未通过交付检查的回复'}
+              {checking || followUp ? tr('查看初稿') : tr('查看未通过交付检查的回复')}
               <ChevronDown />
             </summary>
             <FileReferences steps={turn.steps}>
-              <RichText text={turn.reply} />
+              <RichText text={displayedReply(turn)} />
             </FileReferences>
           </details>
         ) : (
@@ -678,10 +693,13 @@ function Exchange({
             >
               <Avatar agent={target} />
               <span className="ellipsis">
-                {change.created ? '已创建' : '已更新'} · {change.name}
+                {change.created ? tr('已创建') : tr('已更新')} · {change.name}
                 <small>
-                  {target.archived ? '已归档' : '用「' + target.name + '」开始新任务'} · 第{' '}
-                  {change.revision} 版
+                  {tr(
+                    '{0} · 第 {1} 版',
+                    target.archived ? tr('已归档') : tr('用「{0}」开始新任务', target.name),
+                    change.revision,
+                  )}
                 </small>
               </span>
               <ArrowUpRight />
@@ -692,7 +710,7 @@ function Exchange({
           <details className="steps source-records">
             <summary>
               <Paperclip />
-              {turn.sources.length} 份外部来源副本
+              {tr('{0} 份外部来源副本', turn.sources.length)}
               <ChevronDown />
             </summary>
             {turn.sources.map((s) => (
@@ -706,31 +724,35 @@ function Exchange({
                   {s.server} / {s.tool}
                   <small className="wrap">{coverage(s)}</small>
                   <small>
-                    {new Date(s.captured).toLocaleString('zh-CN')} · {s.resource.hash.slice(0, 10)}
+                    {new Date(s.captured).toLocaleString(language())} · {s.resource.hash.slice(0, 10)}
                   </small>
                 </span>
                 <ArrowUpRight />
               </button>
             ))}
-            <small className="muted">仅记录调用当时的返回内容。了解最新进展请重新查询来源。</small>
+            <small className="muted">
+              {tr('仅记录调用当时的返回内容。了解最新进展请重新查询来源。')}
+            </small>
           </details>
         )}
         {turn.status === 'stopped' && (
           <div className="muted">
             {turn.windowLabel
               ? turn.error?.includes('窗口')
-                ? turn.error
-                : '已停止当前运行。先核对上次操作，重新附上窗口后再发送新消息。'
-              : '已停止当前运行'}
+                ? translation(turn)?.error || turn.error
+                : tr('已停止当前运行。先核对上次操作，重新附上窗口后再发送新消息。')
+              : tr('已停止当前运行')}
           </div>
         )}
         {turn.status === 'failed' && !followUp && (
           <div className="error">
             <TriangleAlert />
-            {turn.error || '执行未完成'}
+            {translation(turn)?.error || turn.error || tr('执行未完成')}
           </div>
         )}
-        {followUp && <div className="muted">初稿已保留。可在下方补充要求或原件，继续核对。</div>}
+        {followUp && (
+          <div className="muted">{tr('初稿已保留。可在下方补充要求或原件，继续核对。')}</div>
+        )}
         {verifiedFiles(turn).map((f) =>
           f.reused && !turn.legacy ? (
             <button
@@ -740,9 +762,7 @@ function Exchange({
             >
               <Check aria-hidden="true" />
               <span>
-                <strong>
-                  沿用「{f.name}」第 {f.version} 版
-                </strong>
+                <strong>{tr('沿用「{0}」第 {1} 版', f.name, f.version)}</strong>
                 <small>{f.reused.reason}</small>
               </span>
             </button>
@@ -759,14 +779,14 @@ function Exchange({
         <div className="response-tools">
           {turn.reply && !busy && (
             <IconButton
-              label={followUp ? '复制初稿' : '复制回答'}
+              label={followUp ? tr('复制初稿') : tr('复制回答')}
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(turn.reply)
+                  await navigator.clipboard.writeText(displayedReply(turn))
                   setCopied(true)
                   setTimeout(() => setCopied(false), 1600)
                 } catch {
-                  toast('当前浏览器不支持自动复制，请选择文字后复制。')
+                  toast(tr('当前浏览器不支持自动复制，请选择文字后复制。'))
                 }
               }}
             >
@@ -780,22 +800,22 @@ function Exchange({
                 item?.task.parent?.mode !== 'delegate' &&
                 !turn.legacy &&
                 !item?.task.archived && (
-                  <IconButton label="编辑并重新运行" onClick={() => setEditing(true)}>
+                  <IconButton label={tr('编辑并重新运行')} onClick={() => setEditing(true)}>
                     <Pencil />
                   </IconButton>
                 )}
               {!turn.experiment && turn.status === 'done' && (
-                <IconButton label="从这里分叉" onClick={() => fork('fork')}>
+                <IconButton label={tr('从这里分叉')} onClick={() => fork('fork')}>
                   <GitFork />
                 </IconButton>
               )}
               {!turn.experiment && (turn.status === 'done' || busy) && (
-                <IconButton label="发起侧聊" onClick={() => fork('aside')}>
+                <IconButton label={tr('发起侧聊')} onClick={() => fork('aside')}>
                   <MessagesSquare />
                 </IconButton>
               )}
               {owner && turn.status === 'done' && (
-                <IconButton label="保存为方法" onClick={() => modal('methodFromTask', turn.id)}>
+                <IconButton label={tr('保存为方法')} onClick={() => modal('methodFromTask', turn.id)}>
                   <BookMarked />
                 </IconButton>
               )}
@@ -818,7 +838,7 @@ function Exchange({
                     }
                   >
                     <RotateCw />
-                    {turn.answerRepair ? '继续生成答复' : '重试'}
+                    {turn.answerRepair ? tr('继续生成答复') : tr('重试')}
                   </button>
                 )}
               {turn.status === 'running' &&
@@ -842,7 +862,7 @@ function Exchange({
                       })
                     }
                   >
-                    用已有资料回答
+                    {tr('用已有资料回答')}
                   </button>
                 )}
               {busy && (
@@ -859,30 +879,30 @@ function Exchange({
                   }
                 >
                   <Square />
-                  停止
+                  {tr('停止')}
                 </button>
               )}
             </>
           )}
           {owner && (
-            <IconButton label="运行记录" onClick={() => modal('trace', turn.id)}>
+            <IconButton label={tr('运行记录')} onClick={() => modal('trace', turn.id)}>
               <Activity />
             </IconButton>
           )}
           {turn.usage && (
             <small
               title={[
-                '输入 ' + turn.usage.input,
-                turn.usage.cacheRead && '缓存读取 ' + turn.usage.cacheRead,
-                turn.usage.cacheWrite && '缓存写入 ' + turn.usage.cacheWrite,
-                '输出 ' + turn.usage.output,
-                turn.usage.reasoning && '其中推理 ' + turn.usage.reasoning,
+                tr('输入 {0}', turn.usage.input),
+                turn.usage.cacheRead && tr('缓存读取 {0}', turn.usage.cacheRead),
+                turn.usage.cacheWrite && tr('缓存写入 {0}', turn.usage.cacheWrite),
+                tr('输出 {0}', turn.usage.output),
+                turn.usage.reasoning && tr('其中推理 {0}', turn.usage.reasoning),
               ]
                 .filter(Boolean)
                 .join(' · ')}
             >
-              {turn.usage.partial ? '至少 ' : ''}
-              {tokens(turn.usage).toLocaleString()} tokens
+              {turn.usage.partial ? tr('至少 ') : ''}
+              {tokens(turn.usage).toLocaleString(language())} tokens
             </small>
           )}
         </div>
@@ -895,7 +915,7 @@ function ScrollEnd({ port }: { port: RefObject<HTMLDivElement | null> }) {
   return (
     <button
       className="to-end"
-      aria-label="跳到最新消息"
+      aria-label={tr('跳到最新消息')}
       onClick={() => {
         port.current?.scrollTo({ top: port.current.scrollHeight, behavior: 'instant' })
       }}
@@ -910,21 +930,25 @@ function Reconcile({ effect }: { effect: Item['effects'][number] }) {
   return (
     <div className="question">
       <strong>
-        {[effect.name === 'window/action' ? '窗口操作' : effect.name, effect.target]
+        {[effect.name === 'window/action' ? tr('窗口操作') : effect.name, effect.target]
           .filter(Boolean)
           .join(' · ')}{' '}
         ·{' '}
         {effect.state === 'issued'
-          ? '已派发'
+          ? tr('已派发')
           : effect.state === 'queued'
-            ? '已排队，等待完成'
-            : '需要核对结果'}
+            ? tr('已排队，等待完成')
+            : tr('需要核对结果')}
       </strong>
       <FollowUps effectId={effect.id} />
       {owner && (effect.state === 'unknown' || effect.state === 'queued') && (
         <>
-          <p>在目标系统检查是否已执行。确认结果前不会自动重复操作。</p>
-          <input value={evidence} onChange={(e) => set(e.target.value)} placeholder="填写核对依据" />
+          <p>{tr('在目标系统检查是否已执行。确认结果前不会自动重复操作。')}</p>
+          <input
+            value={evidence}
+            onChange={(e) => set(e.target.value)}
+            placeholder={tr('填写核对依据')}
+          />
           <div className="actions">
             {(['confirmed', 'denied'] as const).map((outcome) => (
               <button
@@ -942,7 +966,7 @@ function Reconcile({ effect }: { effect: Item['effects'][number] }) {
                   })
                 }
               >
-                {outcome === 'confirmed' ? '已执行' : '未执行'}
+                {outcome === 'confirmed' ? tr('已执行') : tr('未执行')}
               </button>
             ))}
           </div>
@@ -1067,21 +1091,25 @@ export function Timeline() {
           {task.parent && (
             <button className="quiet parent-link" onClick={() => nav(task.parent!.id)}>
               <GitFork />
-              {task.parent.mode === 'delegate'
-                ? '只读查证'
-                : task.parent.mode === 'aside'
-                  ? '侧聊'
-                  : task.parent.mode === 'edit'
-                    ? '编辑分支'
-                    : '独立分支'}{' '}
-              · 返回
-              {home.tasks.find((t) => t.id === task.parent?.id)?.title ?? '原任务'}
+              {tr(
+                '{0} · 返回{1}',
+                task.parent.mode === 'delegate'
+                  ? tr('只读查证')
+                  : task.parent.mode === 'aside'
+                    ? tr('侧聊')
+                    : task.parent.mode === 'edit'
+                      ? tr('编辑分支')
+                      : tr('独立分支'),
+                home.tasks.find((t) => t.id === task.parent?.id)?.title ?? tr('原任务'),
+              )}
             </button>
           )}
           {task.legacy && (
             <div className="import-note">
-              {task.legacy.partial ? '仅导入可读取的部分历史。' : '已导入旧版可见历史。'}
-              继续工作会创建独立分支。原件和工作目录需要重新关联。
+              {tr(
+                '{0}继续工作会创建独立分支。原件和工作目录需要重新关联。',
+                task.legacy.partial ? tr('仅导入可读取的部分历史。') : tr('已导入旧版可见历史。'),
+              )}
             </div>
           )}
           {task.goal && (
@@ -1091,10 +1119,10 @@ export function Timeline() {
               <small>
                 {
                   {
-                    active: '进行中',
-                    review: task.goal.progress?.result === 'ready' ? '待验收' : '待复核',
-                    met: '已验收',
-                    stopped: '已停止',
+                    active: tr('进行中'),
+                    review: task.goal.progress?.result === 'ready' ? tr('待验收') : tr('待复核'),
+                    met: tr('已验收'),
+                    stopped: tr('已停止'),
                   }[task.goal.state]
                 }{' '}
                 · {task.goal.attempts}/{task.goal.limit}
@@ -1105,7 +1133,7 @@ export function Timeline() {
           {before && (
             <button className="quiet older" disabled={pending} onClick={more}>
               <ChevronUp />
-              {pending ? '正在读取…' : '加载较早的消息'}
+              {pending ? tr('正在读取…') : tr('加载较早的消息')}
             </button>
           )}
           {rows.map((turn) => (
@@ -1117,7 +1145,9 @@ export function Timeline() {
             />
           ))}
           {!rows.length && (
-            <p className="muted">{task.legacy ? '没有导入对话正文。' : '可以在这里继续工作。'}</p>
+            <p className="muted">
+              {task.legacy ? tr('没有导入对话正文。') : tr('可以在这里继续工作。')}
+            </p>
           )}
           <FollowUps />
           <NextAction turn={rows.at(-1)} />
@@ -1126,12 +1156,15 @@ export function Timeline() {
           ))}
           {/^(mcp|acp):/.test(task.origin) && owner && (
             <p className="muted">
-              此任务与 {task.origin.split(':')[0]?.toUpperCase()} 客户端「{task.origin.slice(4)}
-              」共享。独立分支默认不共享。
+              {tr('此任务与 ')}
+              {task.origin.split(':')[0]?.toUpperCase()}
+              {tr(' 客户端「{0}」共享。独立分支默认不共享。', task.origin.slice(4))}
             </p>
           )}
           {owner && (task.origin === 'feishu' || task.origin === 'telegram') && (
-            <p className="muted">此工作来自{task.origin === 'feishu' ? '飞书' : ' Telegram'}。</p>
+            <p className="muted">
+              {tr('此工作来自{0}。', task.origin === 'feishu' ? tr('飞书') : ' Telegram')}
+            </p>
           )}
         </div>
       </div>
@@ -1139,7 +1172,7 @@ export function Timeline() {
       {!!queue.length && (
         <div className="queue">
           <small>
-            {task.paused ? '已暂停，请选择要继续发送的消息' : '等待发送'} · {queue.length}
+            {task.paused ? tr('已暂停，请选择要继续发送的消息') : tr('等待发送')} · {queue.length}
           </small>
           {queue.map((turn) => (
             <QueueRow

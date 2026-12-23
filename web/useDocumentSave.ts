@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { useRef, useEffect } from 'react'
 import { envelope, type Action, type Command } from '../src/protocol/commands.ts'
 import { RemoteError } from '../src/protocol/client.ts'
@@ -16,8 +17,8 @@ async function confirm(cmd: Command) {
   const status = await client.reconcile(cmd, true)
   if (status.state === 'accepted') return status.receipt
   if (status.state === 'withdrawn')
-    throw new RemoteError(409, 'withdrawn', '主机未收到上次保存，已保留改动，请重新保存。')
-  throw new Error('保存结果暂时无法确认')
+    throw new RemoteError(409, 'withdrawn', tr('主机未收到上次保存，已保留改动，请重新保存。'))
+  throw new Error(tr('保存结果暂时无法确认'))
 }
 export function useEditionCommand() {
   const { session } = useDesk()
@@ -58,10 +59,10 @@ export function useDocumentSave() {
     tool({ type: 'artifact', id: receipt.entityId!, version: receipt.revision })
     toast(
       action.kind === 'office.export'
-        ? '文件已生成'
+        ? tr('文件已生成')
         : (action.kind === 'office.save' || action.kind === 'pdf.fill') && action.base
-          ? '新版本已保存'
-          : '已另存副本',
+          ? tr('新版本已保存')
+          : tr('已另存副本'),
     )
   }
 }

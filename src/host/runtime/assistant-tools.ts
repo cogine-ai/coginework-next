@@ -102,6 +102,32 @@ export function assistantTools(work: Work) {
     return {
       kind: 'permission',
       title: (a.agentId ? '修改助手' : '创建助手') + '「' + String(a.name) + '」？',
+      translations: {
+        en: {
+          title: (a.agentId ? 'Update assistant' : 'Create assistant') + ' “' + String(a.name) + '”?',
+          detail: [
+            'New instructions\n' + a.instructions,
+            ...(target
+              ? [
+                  'Current assistant · ' +
+                    target.name +
+                    ' · ' +
+                    target.id.slice(-8) +
+                    ' · v' +
+                    a.revision,
+                  target.revision !== a.revision
+                    ? 'The version has changed. Check again.'
+                    : 'Current instructions\n' + (target.instructions || 'None'),
+                  'The model, preferences and methods will stay the same.',
+                ]
+              : [
+                  same
+                    ? 'An assistant already has this name. This creates a separate assistant.'
+                    : 'The current task will stay with its original assistant.',
+                ]),
+          ].join('\n\n'),
+        },
+      },
       detail: ['新工作说明\n' + a.instructions, ...review].join('\n\n'),
       options: ['允许一次', '拒绝'],
     }

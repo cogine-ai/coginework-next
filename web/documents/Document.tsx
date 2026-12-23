@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import { isPage, maxPageBytes } from '../../src/protocol/page.ts'
 import { Interactive } from './Interactive.tsx'
 import { useEdits } from './useEdits.tsx'
@@ -130,7 +131,7 @@ export function Document({
         </span>
         {artifact && (
           <select
-            aria-label="选择成果版本"
+            aria-label={tr('选择成果版本')}
             value={version}
             disabled={edit !== undefined}
             onChange={(e) =>
@@ -139,7 +140,7 @@ export function Document({
           >
             {[...artifact.editions].reverse().map((e) => (
               <option key={e.version} value={e.version}>
-                第 {e.version} 版
+                {tr('第 {0} 版', e.version)}
               </option>
             ))}
           </select>
@@ -150,7 +151,7 @@ export function Document({
           !item?.task.archived &&
           !item?.task.legacy &&
           edit === undefined && (
-            <IconButton label="保存到工作目录" onClick={() => publish(true)}>
+            <IconButton label={tr('保存到工作目录')} onClick={() => publish(true)}>
               <FolderOpen />
             </IconButton>
           )}
@@ -169,8 +170,8 @@ export function Document({
             )}
             <a
               className="icon-btn"
-              title={packaged ? '下载工程包' : '下载原件'}
-              aria-label={packaged ? '下载工程包' : '下载原件'}
+              title={packaged ? tr('下载工程包') : tr('下载原件')}
+              aria-label={packaged ? tr('下载工程包') : tr('下载原件')}
               href={
                 packaged && artifact && version
                   ? client.bundle(artifact.id, version)
@@ -186,11 +187,11 @@ export function Document({
       <div className="doc-detail">
         <span>
           {cut
-            ? cut.clips.length + ' 段素材'
+            ? tr('{0} 段素材', cut.clips.length)
             : canvas
-              ? canvas.layers.length + ' 个图层'
+              ? tr('{0} 个图层', canvas.layers.length)
               : packaged
-                ? '含素材'
+                ? tr('含素材')
                 : sizeText(file.size)}{' '}
           · {selected ? shortTime(selected.created) : file.hash.slice(0, 10)}
         </span>
@@ -206,7 +207,7 @@ export function Document({
             <>
               <button className="quiet" onClick={() => setAnalysis(true)}>
                 <ChartColumn />
-                分组统计
+                {tr('分组统计')}
               </button>
               {analyzing && (
                 <TableAnalysis
@@ -220,7 +221,8 @@ export function Document({
           )}
         {img && !preview && (
           <button className="quiet" disabled={ocrRequested && !error} onClick={() => readImage(true)}>
-            {ocrRequested && !error ? <Spinner /> : <ScanText />}提取文字
+            {ocrRequested && !error ? <Spinner /> : <ScanText />}
+            {tr('提取文字')}
           </button>
         )}
         {noteButton}
@@ -230,7 +232,7 @@ export function Document({
           <>
             {!cut && previous && text && preview?.kind === 'text' && preview.count === text.length && (
               <IconButton
-                label="与上版比较"
+                label={tr('与上版比较')}
                 className={changes ? 'selected' : ''}
                 onClick={() => compare(!changes)}
               >
@@ -240,7 +242,7 @@ export function Document({
             {canWrite && !annotating && !canvas && !changes && (
               <button className="quiet" onClick={() => change(text)}>
                 <Pencil />
-                编辑
+                {tr('编辑')}
               </button>
             )}
           </>
@@ -253,7 +255,7 @@ export function Document({
           {artifact?.derivedFrom && (
             <button
               className="ellipsis"
-              title="查看来源"
+              title={tr('查看来源')}
               onClick={() => {
                 const source = artifact.derivedFrom!
                 if (source.artifactId)
@@ -261,8 +263,11 @@ export function Document({
                 else tool({ type: 'resource', resource: source.resource })
               }}
             >
-              来自 {artifact.derivedFrom.resource.name}
-              {artifact.derivedFrom.version ? ' · 第 ' + artifact.derivedFrom.version + ' 版' : ''}
+              {tr(
+                '来自 {0}{1}',
+                artifact.derivedFrom.resource.name,
+                artifact.derivedFrom.version ? tr(' · 第 {0} 版', artifact.derivedFrom.version) : '',
+              )}
             </button>
           )}
         </div>
@@ -270,10 +275,11 @@ export function Document({
       {exportable && (
         <div className="office-actions">
           <button className="quiet" disabled={busy} onClick={() => void generate('docx')}>
-            {busy ? <Spinner /> : <FileStack />}生成 Word
+            {busy ? <Spinner /> : <FileStack />}
+            {tr('生成 Word')}
           </button>
           <button className="quiet" disabled={busy} onClick={() => void generate('pptx')}>
-            制作演示
+            {tr('制作演示')}
           </button>
         </div>
       )}
@@ -294,9 +300,9 @@ export function Document({
             }
           >
             <FileStack />
-            {editableTask ? '排版编辑' : '原版阅读'}
+            {editableTask ? tr('排版编辑') : tr('原版阅读')}
           </button>
-          {artifact?.kind !== 'office' && editableTask && <small>保存为独立副本</small>}
+          {artifact?.kind !== 'office' && editableTask && <small>{tr('保存为独立副本')}</small>}
         </div>
       )}
       {controls}
@@ -352,21 +358,21 @@ export function Document({
             {preview?.kind === 'text' && (
               <section className="extracted">
                 <div className="line">
-                  <h3>本机识别结果</h3>
+                  <h3>{tr('本机识别结果')}</h3>
                   <span className="push" />
                   <button
                     className="quiet"
                     onClick={() =>
                       void navigator.clipboard
                         ?.writeText(preview.text)
-                        .then(() => toast('已复制'))
-                        .catch(() => toast('请手动选择需要的文字'))
+                        .then(() => toast(tr('已复制')))
+                        .catch(() => toast(tr('请手动选择需要的文字')))
                     }
                   >
-                    复制文字
+                    {tr('复制文字')}
                   </button>
                 </div>
-                <small>重要数字请对照原图。</small>
+                <small>{tr('重要数字请对照原图。')}</small>
                 <p className="plain">
                   <LocatedText text={preview.text} offset={preview.offset} hit={hit} />
                 </p>
@@ -378,7 +384,7 @@ export function Document({
             key={compared.resource.id}
             before={compared}
             after={edit ?? text}
-            label={comparing ? '我的草稿' : '第 ' + version + ' 版'}
+            label={comparing ? tr('我的草稿') : tr('第 {0} 版', version)}
           />
         ) : canvas ? (
           <CanvasEditor
@@ -393,7 +399,7 @@ export function Document({
           />
         ) : edit !== undefined ? (
           <textarea
-            aria-label="编辑正文"
+            aria-label={tr('编辑正文')}
             className="text-editor"
             autoFocus
             value={edit}
@@ -426,7 +432,7 @@ export function Document({
             {canAdjust && (
               <p className="order-hint">
                 <Pencil />
-                点击原金额或退款，可修改并复算
+                {tr('点击原金额或退款，可修改并复算')}
               </p>
             )}
             <PreviewContent
@@ -459,22 +465,28 @@ export function Document({
           .map((n) => (
             <div key={n.id} className="note">
               <small>
-                第 {n.version} 版 · {n.anchor || '整份文件'} · {shortTime(n.created)}
-                {n.version !== version && !n.resolved ? ' · 请核对新版位置' : ''}
+                {tr(
+                  '第 {0} 版 · {1} · {2}{3}',
+                  n.version,
+                  n.anchor || tr('整份文件'),
+                  shortTime(n.created),
+                  n.version !== version && !n.resolved ? tr(' · 请核对新版位置') : '',
+                )}
               </small>
               <p className="plain">{n.text}</p>
               {n.response && (
                 <p className="plain">
-                  助手 · 第 {n.response.version} 版 ·{' '}
-                  {
-                    { addressed: '已修改，待确认', question: '待决定', conflict: '有冲突' }[
+                  {tr(
+                    '助手 · 第 {0} 版 · {1}{2}',
+                    n.response.version,
+                    { addressed: tr('已修改，待确认'), question: tr('待决定'), conflict: tr('有冲突') }[
                       n.response.state
-                    ]
-                  }
-                  　{n.response.reason}
+                    ],
+                    n.response.reason,
+                  )}
                 </p>
               )}
-              {n.resolved && <small>已在第 {n.resolved.version} 版确认</small>}
+              {n.resolved && <small>{tr('已在第 {0} 版确认', n.resolved.version)}</small>}
               {current && (
                 <button
                   className="quiet"
@@ -489,7 +501,7 @@ export function Document({
                     })
                   }
                 >
-                  {n.resolved ? '重新打开' : '确认解决'}
+                  {n.resolved ? tr('重新打开') : tr('确认解决')}
                 </button>
               )}
             </div>

@@ -70,7 +70,7 @@ const styles =
 
 // Titles are fixed by the application. Only typed numbers and generated references
 // may become formulas, user-provided labels always go through inline strings.
-type Page = { name: 'Orders' | '汇总' | 'Data'; body: string }
+type Page = { name: 'Orders' | '汇总' | 'Summary' | 'Data'; body: string }
 export function packBook(sheets: Page[]) {
   const pages: Record<string, Uint8Array> = {}
   let workbook = '',

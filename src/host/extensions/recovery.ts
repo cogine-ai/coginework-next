@@ -150,6 +150,7 @@ export function recoverLookups(work: Work, pool: ConnectorPool) {
               cursor,
               title: r.state === 'done' ? '原单已核实' : r.effectId ? '原操作仍需核对' : '可以继续办理',
               detail: r.target + ' · ' + r.message,
+              parts: { target: r.target, message: r.message },
             }
             r.lastNotice = version
           }

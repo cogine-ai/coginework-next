@@ -1,3 +1,5 @@
+import { tr } from './i18n/devices.ts'
+import { language } from './i18n/language.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { Device, ConnectView } from '../src/protocol/connect.ts'
 import { Dialog, Spinner } from './ui.tsx'
@@ -46,12 +48,12 @@ export function DeviceReview({
         now.label === device.label &&
         sameGrants(now.approvals ?? [], grants)
       )
-        finish(view, '确认权限已更新')
+        finish(view, tr('确认权限已更新'))
       else set('changed')
       return
     }
     if (rename ? now?.state === 'active' && now.label === name : !now) {
-      finish(view, rename ? '设备名称已更新' : '此设备已无访问权限')
+      finish(view, rename ? tr('设备名称已更新') : tr('此设备已无访问权限'))
     } else set('changed')
   }
   async function check() {
@@ -82,26 +84,29 @@ export function DeviceReview({
   }
   return (
     <Dialog
-      title={permissions ? '可确认的操作' : rename ? '修改设备名称' : '撤销设备访问'}
+      title={permissions ? tr('可确认的操作') : rename ? tr('修改设备名称') : tr('撤销设备访问')}
       close={close}
     >
       <div className="dialog-body">
         <div className="device-identity">
           <strong>{device.label}</strong>
           <small>
-            {device.access === 'control' ? '可控制' : '仅查看'} ·{' '}
-            {new Date(device.created).toLocaleString('zh-CN')} 申请
+            {tr(
+              '{0} · {1} 申请',
+              device.access === 'control' ? tr('可控制') : tr('仅查看'),
+              new Date(device.created).toLocaleString(language()),
+            )}
           </small>
           <code>{device.id}</code>
         </div>
         {permissions ? (
           <>
             <p className="muted">
-              勾选后，这台设备可以逐次允许或拒绝对应的请求。每次仍需查看参数并确认。
+              {tr('勾选后，这台设备可以逐次允许或拒绝对应的请求。每次仍需查看参数并确认。')}
             </p>
-            {!choices.length && <p>当前没有已启用的连接器写入操作。</p>}
+            {!choices.length && <p>{tr('当前没有已启用的连接器写入操作。')}</p>}
             {device.approvals?.some((g) => !choices.some((x) => sameOperation(x, g))) && (
-              <p role="status">部分连接器已变更，旧权限不再匹配。保存时会移除这些权限。</p>
+              <p role="status">{tr('部分连接器已变更，旧权限不再匹配。保存时会移除这些权限。')}</p>
             )}
             {choices.map((x) => {
               const selected = grants.some((g) => sameOperation(g, x))
@@ -124,11 +129,11 @@ export function DeviceReview({
                 </label>
               )
             })}
-            <small>未勾选的操作、修改原件和本机工具仍在主机确认。</small>
+            <small>{tr('未勾选的操作、修改原件和本机工具仍在主机确认。')}</small>
           </>
         ) : rename ? (
           <label className="field">
-            新设备名称
+            {tr('新设备名称')}
             <input
               maxLength={80}
               value={label}
@@ -137,21 +142,21 @@ export function DeviceReview({
             />
           </label>
         ) : (
-          <p className="muted">这台设备需要重新配对才能访问。主机上的工作会继续运行。</p>
+          <p className="muted">{tr('这台设备需要重新配对才能访问。主机上的工作会继续运行。')}</p>
         )}
         {state === 'unknown' && (
           <p className="error" role="alert">
-            未收到回执，暂时无法核对设备。请恢复连接后重新核对。
+            {tr('未收到回执，暂时无法核对设备。请恢复连接后重新核对。')}
           </p>
         )}
         {state === 'changed' && (
           <p className="error" role="alert">
-            当前设备信息与预期不符，请返回列表重新核对。
+            {tr('当前设备信息与预期不符，请返回列表重新核对。')}
           </p>
         )}
         <div className="actions">
           <button className="secondary" onClick={close}>
-            {state === 'ready' ? '取消' : '返回设备列表'}
+            {state === 'ready' ? tr('取消') : tr('返回设备列表')}
           </button>
           {state === 'ready' && (
             <button
@@ -163,18 +168,18 @@ export function DeviceReview({
               }}
               onClick={() => void apply()}
             >
-              {permissions ? '保存权限' : rename ? '保存名称' : '确认撤销'}
+              {permissions ? tr('保存权限') : rename ? tr('保存名称') : tr('确认撤销')}
             </button>
           )}
           {busy && (
             <span className="doing" role="status">
               <Spinner />
-              {state === 'checking' ? '正在核对设备…' : '正在提交…'}
+              {state === 'checking' ? tr('正在核对设备…') : tr('正在提交…')}
             </span>
           )}
           {state === 'unknown' && (
             <button key="check" className="secondary" onClick={() => void check()}>
-              重新核对
+              {tr('重新核对')}
             </button>
           )}
         </div>

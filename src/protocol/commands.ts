@@ -83,6 +83,7 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('task.start'), ...newTask }),
   z.strictObject({
     kind: z.literal('table.analyze'),
+    outputLanguage: z.enum(['en', 'zh-CN']).optional(),
     source: id,
     taskId: id.optional(),
     agentId: id,

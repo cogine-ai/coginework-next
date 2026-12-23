@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { OfficeEditor } from './OfficeEditor.tsx'
 import { type DocumentSource } from './useDocumentSave.ts'
 import type { PdfSource } from './PdfDocument.tsx'
@@ -48,7 +49,12 @@ export default function Inspector({ panel }: { panel: Panel }) {
     localStorage.setItem('cw.panel.width', String(px))
   }
   return (
-    <aside aria-label="资料和成果" className="inspector" ref={widthRef} style={mobile ? {} : { width }}>
+    <aside
+      aria-label={tr('资料和成果')}
+      className="inspector"
+      ref={widthRef}
+      style={mobile ? {} : { width }}
+    >
       {pdfSource && (
         <Suspense fallback={<Spinner />}>
           <PdfEditor source={pdfSource} close={() => openPdf(undefined)} />
@@ -60,7 +66,7 @@ export default function Inspector({ panel }: { panel: Panel }) {
           className="resize"
           tabIndex={0}
           role="separator"
-          aria-label="调整资料栏宽度"
+          aria-label={tr('调整资料栏宽度')}
           aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={330}
@@ -83,13 +89,15 @@ export default function Inspector({ panel }: { panel: Panel }) {
       )}
       <header className="bar">
         {panel.type !== 'files' && (
-          <IconButton label="返回资料" onClick={() => tool({ type: 'files' })}>
+          <IconButton label={tr('返回资料')} onClick={() => tool({ type: 'files' })}>
             <ArrowLeft />
           </IconButton>
         )}
-        <strong>{panel.type === 'files' ? '资料和成果' : artifact ? '工作成果' : '文件预览'}</strong>
+        <strong>
+          {panel.type === 'files' ? tr('资料和成果') : artifact ? tr('工作成果') : tr('文件预览')}
+        </strong>
         <span className="push" />
-        <IconButton label="收起资料栏" onClick={() => tool(undefined)}>
+        <IconButton label={tr('收起资料栏')} onClick={() => tool(undefined)}>
           <X />
         </IconButton>
       </header>

@@ -188,3 +188,24 @@ test('binary shares keep original name and content, and sending uses only that f
   expect(sent).toEqual([['files'], '参考图.png', Array.from(readFileSync('web/public/icon-180.png'))])
   expect((await space.api.home()).tasks).toHaveLength(0)
 })
+
+test('the offline share page uses the language selected in the workspace', async ({
+  desk: p,
+  context,
+}) => {
+  await button(p, '设置').click()
+  await p.locator('.language-select select').selectOption('en')
+  await button(p, 'Close').click()
+  await context.setOffline(true)
+  try {
+    await share(p, '设置', 'Keep the original words.', [])
+    await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(p.getByRole('heading')).toHaveText('Can’t reach the workspace')
+    await expect(p.getByRole('link', { name: 'Reconnect' })).toBeVisible()
+  } finally {
+    await context.setOffline(false)
+  }
+  await p.getByRole('link', { name: 'Reconnect' }).click()
+  await expect(p.getByRole('dialog')).toContainText('设置')
+  await expect(p.getByRole('dialog')).toContainText('Keep the original words.')
+})

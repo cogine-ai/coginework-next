@@ -1,0 +1,40 @@
+{
+  "extensionName": { "message": "CogineWork Web Clipper" },
+  "extensionDescription": {
+    "message": "Select text or a table on a web page and review it before adding it to a local draft."
+  },
+  "clipToWorkspace": { "message": "Clip to CogineWork" },
+  "clipper": { "message": "Web Clipper" },
+  "choose": { "message": "Choose what to clip" },
+  "scope": { "message": "Clip" },
+  "preview": { "message": "Content preview" },
+  "reading": { "message": "Reading this page…" },
+  "review": {
+    "message": "Review this clip before adding it to a local draft. Nothing is sent to the assistant automatically."
+  },
+  "port": { "message": "Local port" },
+  "submit": { "message": "Preview in workspace →" },
+  "control": { "message": "Share this tab with the assistant…" },
+  "controlHelp": {
+    "message": "Only this tab is connected. You approve each click, choice or entry and can take over at any time."
+  },
+  "connectionFailed": { "message": "Connection failed. Reopen the extension on the target page." },
+  "empty": { "message": "No readable content found. Select text and try again." },
+  "checking": { "message": "Checking the page…" },
+  "changed": {
+    "message": "The original page changed. Reopen this extension on that tab and review the clip again."
+  },
+  "unavailable": { "message": "Can’t open the workspace. Check the local port and try again." },
+  "unsupported": {
+    "message": "Open the extension on a regular web page. Browser pages, files and extension stores aren’t supported."
+  },
+  "selection": { "message": "Selected text" },
+  "table": { "message": "Table $1" },
+  "dimensions": { "message": "$1 rows × $2 columns" },
+  "page": { "message": "Page text" },
+  "tooLarge": { "message": "$1 exceeds 256 KB. Select a smaller section." },
+  "invalidTable": {
+    "message": "$1 is too large or has inputs, merged cells or uneven columns. Select text instead."
+  },
+  "longPage": { "message": "This page is too long. Select the text you need." }
+}

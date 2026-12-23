@@ -1,3 +1,4 @@
+import { englishDiagnostic } from './user-messages.ts'
 import { canRead } from './files/artifacts.ts'
 import { outputDetail } from '../protocol/outcome.ts'
 import { turnFiles } from '../protocol/revisions.ts'
@@ -78,7 +79,11 @@ export function itemPage(db: Store, taskId: string, before?: number, limit = 25)
   const more = rows.length > limit
   const page = rows.slice(0, limit).reverse()
   const turns = page.map((row) => row.value)
-  for (const t of turns) annotateTargets(db, t)
+  for (const t of turns) {
+    annotateTargets(db, t)
+    const error = t.error && englishDiagnostic(t.error)
+    if (error) t.translations = { en: { error } }
+  }
   if (!before)
     turns.push(...db.list('turns', "AND parent=? AND state='queued' ORDER BY seq LIMIT 16", taskId))
   const ids = Array.from(
@@ -140,9 +145,21 @@ export function pendingFiles(db: Store, taskId: string) {
   const pending: NonNullable<Item['carry']> = []
   for (const r of db.list('editTargets', "AND parent=? AND state='open' ORDER BY seq", taskId))
     if (r.detail)
-      pending.push({ kind: 'edit', reference: r.sourceId, turnId: r.turnId, detail: r.detail })
+      pending.push({
+        kind: 'edit',
+        reference: r.sourceId,
+        turnId: r.turnId,
+        detail: r.detail,
+        translations: r.translations,
+      })
   for (const r of db.list('outputTargets', "AND parent=? AND state='open' ORDER BY seq", taskId))
-    pending.push({ kind: 'output', reference: r.id, turnId: r.turnId, detail: outputDetail(r.target) })
+    pending.push({
+      kind: 'output',
+      reference: r.id,
+      turnId: r.turnId,
+      detail: outputDetail(r.target),
+      translations: { en: { detail: outputDetail(r.target, 'en') } },
+    })
   return pending.length ? pending : undefined
 }
 

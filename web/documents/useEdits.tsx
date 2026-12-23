@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import { RemoteError } from '../../src/protocol/client.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Save, MessagesSquare } from 'lucide-react'
@@ -105,7 +106,7 @@ export function useEdits(
     if (!artifact || !version || !body || !editable || busy || submitting.current) return
     const copy = body.pending ? body.pending === 'copy' : asCopy
     if (staleText && !copy && !body.pending) {
-      warn('已有更新，请对照新版后另存副本。')
+      warn(tr('已有更新，请对照新版后另存副本。'))
       return
     }
     const target = copy ? 'copy' : 'version'
@@ -131,7 +132,7 @@ export function useEdits(
         toggle(false)
         write(undefined)
         tool({ type: 'artifact', id: receipt.entityId!, version: receipt.revision })
-        toast(copy ? '已另存副本' : '成果已保存')
+        toast(copy ? tr('已另存副本') : tr('成果已保存'))
       }
     } catch (e) {
       if (e instanceof RemoteError && e.status < 500 && (!body.pending || e.code === 'withdrawn')) {
@@ -158,13 +159,13 @@ export function useEdits(
     change,
     saveVersion,
     noteButton: editable && artifact && version && !body && (
-      <IconButton label="添加批注" disabled={savingNote} onClick={() => show(!annotating)}>
+      <IconButton label={tr('添加批注')} disabled={savingNote} onClick={() => show(!annotating)}>
         <MessagesSquare />
       </IconButton>
     ),
     saveButtons: body?.pending ? (
       <button className="primary" disabled={saving || !editable} onClick={() => void saveVersion()}>
-        核对保存
+        {tr('核对保存')}
       </button>
     ) : (
       body && (
@@ -179,7 +180,7 @@ export function useEdits(
               warn('')
             }}
           >
-            放弃修改
+            {tr('放弃修改')}
           </button>
           <button
             className="primary"
@@ -187,42 +188,42 @@ export function useEdits(
             onClick={() => void saveVersion(staleText)}
           >
             <Save />
-            {staleText ? '另存副本' : '保存'}
+            {staleText ? tr('另存副本') : tr('保存')}
           </button>
         </>
       )
     ),
     banner: body?.pending ? (
       <div className="edition-state" role="status">
-        尚未收到保存结果。核对后可打开已保存的文件，或继续编辑未送达的草稿。
+        {tr('尚未收到保存结果。核对后可打开已保存的文件，或继续编辑未送达的草稿。')}
       </div>
     ) : body || (annotating && draft) ? (
       <div className="edition-state" role="status">
         <span>
           {volatile
-            ? '暂存失败，离开前请保存'
+            ? tr('暂存失败，离开前请保存')
             : stale
-              ? '正在编辑第 ' + version + ' 版，最新为第 ' + artifact?.version + ' 版'
-              : '草稿已留在本页，尚未保存'}
+              ? tr('正在编辑第 {0} 版，最新为第 {1} 版', version, artifact?.version)
+              : tr('草稿已留在本页，尚未保存')}
         </span>
         {staleText ? (
           <button aria-pressed={comparing} onClick={() => toggle((value) => !value)}>
-            {comparing ? '返回草稿' : '对照新版'}
+            {comparing ? tr('返回草稿') : tr('对照新版')}
           </button>
         ) : (
           body &&
           editable && (
             <button disabled={saving} onClick={() => void saveVersion(true)}>
-              另存副本
+              {tr('另存副本')}
             </button>
           )
         )}
       </div>
     ) : draftVersion && artifact && editable ? (
       <div className="edition-state" role="status">
-        <span>第 {draftVersion} 版有未保存的修改</span>
+        <span>{tr('第 {0} 版有未保存的修改', draftVersion)}</span>
         <button onClick={() => tool({ type: 'artifact', id: artifact.id, version: draftVersion })}>
-          继续编辑草稿
+          {tr('继续编辑草稿')}
         </button>
       </div>
     ) : null,
@@ -235,29 +236,29 @@ export function useEdits(
         }}
       >
         <input
-          aria-label="批注位置"
-          placeholder="选中一段文字或点击表格单元格…"
+          aria-label={tr('批注位置')}
+          placeholder={tr('选中一段文字或点击表格单元格…')}
           value={anchor}
           maxLength={300}
           disabled={savingNote}
           onChange={(e) => setAnchor(e.target.value)}
         />
         <textarea
-          aria-label="批注内容"
+          aria-label={tr('批注内容')}
           autoFocus
           disabled={savingNote}
           value={draft?.value.text ?? ''}
-          placeholder="写下需要调整的地方…"
+          placeholder={tr('写下需要调整的地方…')}
           onChange={(e) => revise(e.target.value, anchor)}
         />
         <div className="actions">
-          <small>第 {version} 版</small>
+          <small>{tr('第 {0} 版', version)}</small>
           <button type="button" className="quiet" disabled={savingNote} onClick={clearNote}>
-            取消
+            {tr('取消')}
           </button>
           <button className="primary" disabled={!draft?.value.text.trim() || savingNote}>
             <Check />
-            保存批注
+            {tr('保存批注')}
           </button>
         </div>
       </form>

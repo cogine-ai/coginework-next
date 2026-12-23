@@ -19,6 +19,14 @@ export function mayAnswer({ access, device }: Recipient, q: DecisionView) {
     !!device?.approvals?.some((grant) => sameOperation(grant, target))
   )
 }
+// Titles from a model or a person are opaque. Only host-defined prompts
+// receive an alternate display title, shared by the timeline and activity.
+export function englishDecisionTitle(q: Request) {
+  if (q.translations?.en) return q.translations.en.title
+  if (q.originalSelection) return 'Which original file should I edit?'
+  if (q.methodSelection) return 'Several methods share this name. Which one should I use?'
+  if (q.handoff) return 'Take over the window, then return it to the assistant when you’re done.'
+}
 export function requestLabel(home: Recipient, request: DecisionView) {
   if (request.kind === 'question')
     return mayAnswer(home, request) ? '需要你回复' : '请在主机或控制端回复'

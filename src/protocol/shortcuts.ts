@@ -1,7 +1,16 @@
-import type { Method } from './views.ts'
+import type { Method, Turn } from './views.ts'
 
 export const shortcuts = ['表格', '笔记', '海报', '剪辑', '阅读', '提醒'] as const
 export type Shortcut = (typeof shortcuts)[number]
+// Method records keep their original IDs. Both spellings work on every device.
+export const englishCommands: Record<Shortcut, string> = {
+  表格: 'report',
+  笔记: 'note',
+  海报: 'poster',
+  剪辑: 'cut',
+  阅读: 'read',
+  提醒: 'remind',
+}
 export const templates: Record<Shortcut, { name: string; hint: string; instructions: string }> = {
   表格: {
     name: '订单净额汇总',
@@ -37,7 +46,15 @@ export const templates: Record<Shortcut, { name: string; hint: string; instructi
 }
 export function shortcutOf(text: string) {
   const first = text.trim().split(/\s/)[0]
-  return shortcuts.find((s) => '/' + s === first)
+  return shortcuts.find((s) => '/' + s === first || '/' + englishCommands[s] === first)
+}
+// A file or receipt belongs to the originating command, even when another
+// device with a different interface language subsequently opens that task.
+export function englishCommand(turn: Pick<Turn, 'model' | 'text'> | undefined, key: Shortcut) {
+  return (
+    turn?.model === 'workbench' &&
+    turn.text.trimStart().split(/\s/, 1)[0] === '/' + englishCommands[key]
+  )
 }
 export function localInput(text: string, method?: Method) {
   if (!method?.shortcut || shortcutOf(text) === method.shortcut) return text.trim()
@@ -48,12 +65,22 @@ export function autoTitle(input: string, fallback: string) {
   const text = input.trim()
   const content = shortcut
     ? (text
-        .slice(shortcut.length + 1)
+        .replace(/^\/\S+/, '')
         .trim()
         .split(/\r?\n/)[0] ?? '')
     : text
-  const name = shortcut === '表格' ? content + '订单汇总' : shortcut === '阅读' ? fallback : content
-  return Array.from((name || fallback || '未命名任务').replace(/\s+/g, ' '))
+  const english = shortcut && text.startsWith('/' + englishCommands[shortcut])
+  const name =
+    shortcut === '表格'
+      ? english
+        ? (content ? content + ' ' : '') + 'order summary'
+        : content + '订单汇总'
+      : shortcut === '阅读'
+        ? fallback
+        : content
+  return Array.from(
+    (name || fallback || (english ? 'Untitled task' : '未命名任务')).replace(/\s+/g, ' '),
+  )
     .slice(0, 40)
     .join('')
 }
@@ -62,7 +89,7 @@ export function autoTitle(input: string, fallback: string) {
 export function usesLocalTool(text: string, files: { name: string }[]) {
   return (
     !!shortcutOf(text) ||
-    /^\/(note|cut|poster|report|read|导出短片)(?:\s|$)/.test(text.trim()) ||
+    /^\/导出短片(?:\s|$)/.test(text.trim()) ||
     (!text.trim() && files.length === 1 && /\.(?:cw\.(?:json|zip)|cwcut\.zip)$/i.test(files[0]!.name))
   )
 }

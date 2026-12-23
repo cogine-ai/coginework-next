@@ -12,7 +12,7 @@
 
 ## Run from source
 
-Download and extract the [v0.1.0 source release](https://github.com/cogine-ai/coginework-next/releases/tag/v0.1.0) or clone the repository below. We recommend [Node.js](https://nodejs.org/) **24.24.0** with its bundled npm. The first install needs network access. The workbook example runs locally without a model, API key or cloud account.
+Clone the repository for the bilingual interface. The [v0.1.0 source release](https://github.com/cogine-ai/coginework-next/releases/tag/v0.1.0) has the earlier Chinese interface. We recommend [Node.js](https://nodejs.org/) **24.24.0** with its bundled npm. The first install needs network access. The workbook example runs locally without a model, API key or cloud account.
 
 ```sh
 git clone https://github.com/cogine-ai/coginework-next.git
@@ -29,20 +29,24 @@ npm start
 
 Open [127.0.0.1:4747](http://127.0.0.1:4747/). If the port is busy, run `npm start -- --port 0` and use the printed address. Stop with Ctrl+C. To try a separate workspace, set `CW_HOME` to an empty directory before starting. The default is `~/.coginework-next`.
 
+The app follows your system or browser language. Chinese locales use Simplified Chinese. Other locales use English. Choose **Settings → Language** to override it on this device. You can also choose a language before pairing a phone. [Language and local commands](docs/guide.md#choose-a-language)
+
+For a first result in English, choose **Analyze a table** and click **Send**. Open the Excel file in the reply. The four East orders total **¥2,350** after refunds, including a fully refunded order. [Try a note or poster](docs/guide.md#your-first-file)
+
 ### Try two different inputs
 
-The interface is currently in Simplified Chinese. You can give the agent tasks in English. Use the labels below or [start from the command line](docs/guide.md#your-first-file). The [English guide](docs/guide.md) covers local models, pairing and integrations.
+This example uses Chinese source data. Names, column headings and status values stay as written in the files.
 
-1. Open Methods (**方法库**), choose Import folder (**导入方法目录**), select the entire [examples/dispatch](examples/dispatch) folder and click **加入方法库**. Leave the optional lookup unassigned.
-2. Click **试用** → **先试公开样例**. Open the workbook. Expect **21 boxes** in total, including a row for 溪口 with zero boxes.
-3. Return to **方法库** and click **试用** to the right of 分拣交接. Click **选择新材料**, select [dispatch-next.csv](examples/dispatch-next.csv) and choose **在新任务中试用**.
+1. Open **Methods → Import method folder**, select the entire [examples/dispatch](examples/dispatch) folder and click **Add to methods**. Leave the optional lookup unassigned.
+2. Click **Try it → Try the public example**. Open the workbook. Expect **21 boxes** in total, including a row for 溪口 with zero boxes.
+3. Return to **Methods** and click **Try it** next to 分拣交接. Click **Choose new material**, select [dispatch-next.csv](examples/dispatch-next.csv) and choose **Try in a new task**.
 4. The columns have moved. Check that 槐屋 has 38 boxes and 新池 has 19, for **57 boxes**. The pending row of 54 boxes is excluded. The original workbook should still open.
 
 [How the totals work](docs/guide.md#check-the-workbook) · [Desktop result](docs/assets/dispatch.png) · [Command line](docs/guide.md#check-the-workbook) · [Original on a narrow screen](docs/assets/dispatch-mobile.png)
 
 ## Give the agent a task
 
-Select a model with tool calling. The host can discover a running local Ollama service. You can also configure a compatible provider in Settings (**设置**). External providers receive the inputs sent to them. Keep `models.json` in the host data directory private if you save credentials. [Model setup](docs/guide.md#connect-a-model)
+Select a model with tool calling. The host can discover a running local Ollama service. You can also configure a compatible provider in **Settings → Model providers**. External providers receive the inputs sent to them. Keep `models.json` in the host data directory private if you save credentials. [Model setup](docs/guide.md#connect-a-model)
 
 > Read both documents. Flag disagreements that need my input. While you wait, draft the sections both sides agree on. Once I answer, deliver a handoff note and keep the originals.
 

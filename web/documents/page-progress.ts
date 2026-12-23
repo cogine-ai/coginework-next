@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import {
   pageEntries,
   type PageAddress,
@@ -53,7 +54,7 @@ export function pageJournal(client: Client, scope: string, address: PageAddress)
     const follows = draft.prior && revision === draft.revision + 1 && same(draft.prior, remote.entries)
     if (revision !== draft.revision && !follows) {
       forget(draft.entries)
-      throw new Error('另一处已更新进度，未覆盖新内容。重新打开可查看。')
+      throw new Error(tr('另一处已更新进度，未覆盖新内容。重新打开可查看。'))
     }
     const result = await client.pageProgress(address, { revision, entries: draft.entries })
     forget(result.entries)
@@ -73,7 +74,7 @@ export function pageJournal(client: Client, scope: string, address: PageAddress)
       worker = new Worker(new URL('./save.worker.ts', import.meta.url), { type: 'module' })
       worker.onmessage = (e) => emit(e.data)
       worker.onerror = () =>
-        emit({ type: 'failed', conflict: false, reason: '进度保存中断，请重新打开。' })
+        emit({ type: 'failed', conflict: false, reason: tr('进度保存中断，请重新打开。') })
       worker.postMessage({ address, revision }, [pair.port1])
     } catch {
       worker?.terminate()

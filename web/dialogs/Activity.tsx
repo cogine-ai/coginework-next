@@ -1,7 +1,9 @@
+import { requestLabel, activityDetail, activityTargets } from '../i18n/receipts.ts'
+import { assistantName } from '../i18n/labels.ts'
+import { tr } from '../i18n/dialogs.ts'
 import { useEffect, useState } from 'react'
 import { ArrowRight, MessageCircleQuestion, FileCheck2, CirclePause, LoaderCircle } from 'lucide-react'
 import { activityPageSize, type ActivityPage, type ActiveTask } from '../../src/protocol/activity.ts'
-import { requestLabel } from '../../src/protocol/decisions.ts'
 import { useDesk } from '../context.ts'
 import { client, message } from '../state/session.ts'
 import { Avatar, shortTime, Spinner } from '../ui.tsx'
@@ -23,6 +25,8 @@ function Entry({ item }: { item: ActiveTask }) {
   const { home, nav, selected } = useDesk()
   const agent = home.agents.find((a) => a.id === item.agentId)
   const [label, Icon] = states[item.kind]
+  const detail = activityDetail(item)
+  const targets = activityTargets(item)
   return (
     <button className="work-entry" onClick={() => nav(item.taskId, item.agentId)}>
       <span className="work-summary">
@@ -30,32 +34,30 @@ function Entry({ item }: { item: ActiveTask }) {
           {agent && (
             <>
               <Avatar agent={agent} />
-              <span className="ellipsis">{agent.name}</span>
+              <span className="ellipsis">{assistantName(agent)}</span>
             </>
           )}
-          {selected === item.taskId && <small>当前任务</small>}
+          {selected === item.taskId && <small>{tr('当前任务')}</small>}
           <time>{shortTime(item.updated)}</time>
         </span>
         <strong className="ellipsis">{item.title}</strong>
-        {item.detail && item.detail !== item.title && (
-          <span className="work-detail">{item.detail}</span>
-        )}
-        {!!item.targets?.length && <span className="work-detail">{item.targets.join(' · ')}</span>}
+        {detail && detail !== item.title && <span className="work-detail">{detail}</span>}
+        {!!targets?.length && <span className="work-detail">{targets.join(' · ')}</span>}
         {item.nextAction && (
           <small>
             {item.nextAction === 'host'
               ? home.access === 'owner'
-                ? '查看差异并决定是否应用'
-                : '可对比改稿，写回在主机确认'
+                ? tr('查看差异并决定是否应用')
+                : tr('可对比改稿，写回在主机确认')
               : home.access === 'view'
-                ? '请在主机或控制端继续'
-                : '可在这里继续未完成项'}
+                ? tr('请在主机或控制端继续')
+                : tr('可在这里继续未完成项')}
           </small>
         )}
       </span>
       <span className="work-state" data-state={item.kind}>
         <Icon />
-        {item.requestId && home.access !== 'owner' ? requestLabel(home, item) : label}
+        {item.requestId && home.access !== 'owner' ? requestLabel(home, item) : tr(label)}
       </span>
       <ArrowRight />
     </button>
@@ -86,24 +88,24 @@ export default function Activity() {
     return () => ac.abort()
   }, [offset, home.cursor, retry])
   return (
-    <Page title="进行中的工作">
+    <Page title={tr('进行中的工作')}>
       {error ? (
         <div className="error" role="alert">
           {error}
           <button className="quiet" onClick={() => attempt(retry + 1)}>
-            重试
+            {tr('重试')}
           </button>
         </div>
       ) : !current ? (
         <Spinner />
       ) : !current.total ? (
-        <p className="muted">当前没有进行中或待处理的工作。</p>
+        <p className="muted">{tr('当前没有进行中或待处理的工作。')}</p>
       ) : (
         <>
           <div className="work-counts">
-            <strong>{current.needsInput} 项待处理</strong> · {current.total - current.needsInput}{' '}
-            项执行中
-            {!canEdit && <span> · 仅查看</span>}
+            <strong>{tr('{0} 项待处理', current.needsInput)}</strong>
+            {tr(' · {0} 项执行中', current.total - current.needsInput)}
+            {!canEdit && <span>{tr(' · 仅查看')}</span>}
           </div>
           <div className="work-list">
             {current.rows.map((entry) => (
@@ -117,7 +119,7 @@ export default function Activity() {
                 disabled={!offset}
                 onClick={() => move(Math.max(0, offset - activityPageSize))}
               >
-                上一页
+                {tr('上一页')}
               </button>
               <small>
                 {offset + 1} – {offset + current.rows.length} / {current.total}
@@ -127,7 +129,7 @@ export default function Activity() {
                 disabled={offset + current.rows.length >= current.total}
                 onClick={() => move(offset + current.rows.length)}
               >
-                下一页
+                {tr('下一页')}
               </button>
             </div>
           )}

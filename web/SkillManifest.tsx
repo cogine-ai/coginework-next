@@ -1,3 +1,4 @@
+import { tr } from './i18n/extensions.ts'
 import { programRuntime, type SkillDependencies } from '../src/protocol/skill-files.ts'
 export function SkillManifest({
   value,
@@ -13,7 +14,11 @@ export function SkillManifest({
   return (
     <details className="skill-manifest" open={expanded}>
       <summary>
-        步骤和依赖 · {runnable.length} 个程序入口{pending ? ' · ' + pending + ' 处引用待核对' : ''}
+        {tr(
+          '步骤和依赖 · {0} 个程序入口{1}',
+          runnable.length,
+          pending ? tr(' · {0} 处引用待核对', pending) : '',
+        )}
       </summary>
       {!!programs.length && (
         <ul>
@@ -23,18 +28,18 @@ export function SkillManifest({
               {programRuntime(path) === 'node'
                 ? 'Node.js'
                 : programRuntime(path) === 'python'
-                  ? '需 Python 3'
-                  : '仅保存，暂无对应运行环境'}
+                  ? tr('需 Python 3')
+                  : tr('仅保存，暂无对应运行环境')}
             </li>
           ))}
         </ul>
       )}
-      {!!helpers && <small>另有 {helpers} 份程序依赖或静态资源。</small>}
+      {!!helpers && <small>{tr('另有 {0} 份程序依赖或静态资源。', helpers)}</small>}
       {pending > 0 && (
         <div role="status">
-          {!!missing.length && <p>未随包提供 · {missing.join('、')}</p>}
-          {!!problems.length && <p>目录外或不支持的引用 · {problems.join('、')}</p>}
-          <small>请核对这些步骤是否需要其他文件。可补齐目录后重选，也可仅使用现有步骤。</small>
+          {!!missing.length && <p>{tr('未随包提供 · {0}', missing.join(tr('、')))}</p>}
+          {!!problems.length && <p>{tr('目录外或不支持的引用 · {0}', problems.join(tr('、')))}</p>}
+          <small>{tr('请核对这些步骤是否需要其他文件。可补齐目录后重选，也可仅使用现有步骤。')}</small>
         </div>
       )}
     </details>

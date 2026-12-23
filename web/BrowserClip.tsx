@@ -1,3 +1,4 @@
+import { tr } from './i18n/devices.ts'
 import { useEffect, useState } from 'react'
 import type { Handoff } from '../src/browser/extract.ts'
 import { Dialog, Spinner } from './ui.tsx'
@@ -19,13 +20,13 @@ function parse(data: Handoff | null) {
     data.item.data.length > 256000 ||
     !['csv', 'txt'].includes(data.item.format)
   )
-    throw Error('无法读取摘录，可能已过期。请回到原页面重新摘录。')
+    throw Error(tr('无法读取摘录，可能已过期。请回到原页面重新摘录。'))
   return data
 }
 
 function toFile({ title, source, item }: Handoff) {
   const base = Array.from(
-    title.replace(/[/\\:*?"<>|\u0000-\u001f\u202a-\u202e]/g, ' ').trim() || '网页摘录',
+    title.replace(/[/\\:*?"<>|\u0000-\u001f\u202a-\u202e]/g, ' ').trim() || tr('网页摘录'),
   )
     .slice(0, 42)
     .join('')
@@ -50,7 +51,7 @@ export function BrowserClip({ attach }: { attach: (file: File) => Promise<void> 
     history.replaceState(null, '', location.pathname)
     show(true)
     let done = false
-    const fail = () => warn('摘录已过期或扩展不可用。请在原网页重新打开扩展。')
+    const fail = () => warn(tr('摘录已过期或扩展不可用。请在原网页重新打开扩展。'))
     const timer = setTimeout(() => {
       done = true
       fail()
@@ -83,7 +84,7 @@ export function BrowserClip({ attach }: { attach: (file: File) => Promise<void> 
     }
   }
   return (
-    <Dialog title="网页摘录" close={close}>
+    <Dialog title={tr('网页摘录')} close={close}>
       <div className="dialog-body">
         {clip ? (
           <>
@@ -96,7 +97,7 @@ export function BrowserClip({ attach }: { attach: (file: File) => Promise<void> 
               {clip.item.data}
             </pre>
             <small className="muted">
-              将添加为文件，保留草稿已有的内容。确认发送后，助手才能使用。
+              {tr('将添加为文件，保留草稿已有的内容。确认发送后，助手才能使用。')}
             </small>
           </>
         ) : (
@@ -109,7 +110,7 @@ export function BrowserClip({ attach }: { attach: (file: File) => Promise<void> 
         )}
         <div className="actions">
           <button className="quiet" disabled={busy} onClick={close}>
-            取消
+            {tr('取消')}
           </button>
           {clip && (
             <button
@@ -128,7 +129,7 @@ export function BrowserClip({ attach }: { attach: (file: File) => Promise<void> 
                 }
               }}
             >
-              {busy ? <Spinner /> : '加入草稿'}
+              {busy ? <Spinner /> : tr('加入草稿')}
             </button>
           )}
         </div>

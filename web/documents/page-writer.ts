@@ -1,3 +1,5 @@
+import { translation } from '../i18n/language.ts'
+import { tr } from '../i18n/files.ts'
 import { RemoteError, type Client } from '../../src/protocol/client.ts'
 import {
   pageEntries,
@@ -45,7 +47,10 @@ export function writeProgress(
       emit({
         type: 'failed',
         conflict: conflicted,
-        reason: e instanceof RemoteError ? e.message : '暂时无法保存，重新打开后重试。',
+        reason:
+          e instanceof RemoteError
+            ? (translation(e)?.message ?? e.message)
+            : tr('暂时无法保存，重新打开后重试。'),
       })
     } finally {
       inflight = undefined

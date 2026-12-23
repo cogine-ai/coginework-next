@@ -1,3 +1,5 @@
+import { language, useLanguage } from './i18n/language.ts'
+import { tr } from './i18n/files.ts'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Download, Save } from 'lucide-react'
@@ -10,6 +12,7 @@ import './styles/office.css'
 
 export function OfficeEditor({ source, close }: { source: DocumentSource; close: () => void }) {
   const { file, taskId, base, readOnly } = source
+  const { language: locale } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const channel = useRef<MessagePort | undefined>(undefined)
   const [error, warn] = useState('')
@@ -28,7 +31,7 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
     const d = dialog.current!
     d.showModal()
     const load = setTimeout(() => {
-      if (!channel.current) warn('排版模块没有响应。可返回阅读正文或下载原件。')
+      if (!channel.current) warn(tr('排版模块没有响应。可返回阅读正文或下载原件。'))
     }, 20000)
     return () => {
       clearTimeout(load)
@@ -49,6 +52,10 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
     },
     [copy],
   )
+
+  useEffect(() => {
+    if (ready) channel.current?.postMessage({ language: locale })
+  }, [locale, ready])
 
   function fail(detail: string) {
     clearTimeout(timer.current)
@@ -88,7 +95,7 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
       return
     }
     channel.current.postMessage('save')
-    timer.current = setTimeout(() => fail('编辑器保存超时，请保留此页并重试。'), 30000)
+    timer.current = setTimeout(() => fail(tr('编辑器保存超时，请保留此页并重试。')), 30000)
   }
   function leave() {
     if (operation.current) return
@@ -121,15 +128,19 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
             void persist(data.bytes)
             break
           case 'error':
-            fail('排版引擎 · ' + data.detail.slice(0, 260))
+            fail(tr('排版引擎 · {0}', data.detail.slice(0, 260)))
             break
         }
       }
-      timer.current = setTimeout(() => warn('文件排版耗时较长，可以继续等待，或返回查看正文。'), 25000)
-      frame.contentWindow.postMessage({ name: file.name, readOnly, bytes }, location.origin, [
-        port2,
-        bytes.buffer,
-      ])
+      timer.current = setTimeout(
+        () => warn(tr('文件排版耗时较长，可以继续等待，或返回查看正文。')),
+        25000,
+      )
+      frame.contentWindow.postMessage(
+        { name: file.name, readOnly, bytes, language: language() },
+        location.origin,
+        [port2, bytes.buffer],
+      )
     } catch (e) {
       fail(message(e))
     }
@@ -138,25 +149,25 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
     <dialog
       ref={dialog}
       className="office-shell"
-      aria-label="Office 排版"
+      aria-label={tr('Office 排版')}
       onCancel={(e) => {
         e.preventDefault()
         leave()
       }}
     >
       <header>
-        <IconButton label="返回预览" onClick={leave} disabled={busy}>
+        <IconButton label={tr('返回预览')} onClick={leave} disabled={busy}>
           <ArrowLeft />
         </IconButton>
         <strong className="ellipsis">{file.name}</strong>
-        {dirty && <span className="office-mark">有修改</span>}
+        {dirty && <span className="office-mark">{tr('有修改')}</span>}
         <span className="push" />
         {readOnly ? (
-          <span>只读</span>
+          <span>{tr('只读')}</span>
         ) : (
           <button className="primary" disabled={!ready || busy} onClick={() => save(conflict)}>
             {busy ? <Spinner /> : <Save />}
-            {base && !conflict ? '保存新版' : '另存副本'}
+            {base && !conflict ? tr('保存新版') : tr('另存副本')}
           </button>
         )}
       </header>
@@ -166,20 +177,20 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
           {copy && (
             <a href={copy} download={file.name}>
               <Download />
-              下载修改稿
+              {tr('下载修改稿')}
             </a>
           )}
         </div>
       )}
       {confirm && (
         <div className="office-warning" role="alert">
-          <span>还有更改未保存。</span>
+          <span>{tr('还有更改未保存。')}</span>
           <span className="push" />
           <button className="quiet" onClick={() => ask(false)}>
-            继续编辑
+            {tr('继续编辑')}
           </button>
           <button className="quiet danger" onClick={close}>
-            放弃修改
+            {tr('放弃修改')}
           </button>
         </div>
       )}
@@ -187,10 +198,14 @@ export function OfficeEditor({ source, close }: { source: DocumentSource; close:
         {!ready && !error && (
           <div className="office-loading">
             <Spinner />
-            正在本机排版…
+            {tr('正在本机排版…')}
           </div>
         )}
-        <iframe title="Office 文件" src="/office.html" onLoad={(e) => void open(e.currentTarget)} />
+        <iframe
+          title={tr('Office 文件')}
+          src="/office.html"
+          onLoad={(e) => void open(e.currentTarget)}
+        />
       </div>
     </dialog>,
     document.body,

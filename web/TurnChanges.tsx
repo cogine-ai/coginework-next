@@ -1,3 +1,4 @@
+import { tr } from './i18n/files.ts'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { FileDiff, Undo2, ArrowUpRight } from 'lucide-react'
 import type { Turn, Artifact } from '../src/protocol/views.ts'
@@ -36,9 +37,10 @@ export function TurnChanges({ turn, artifacts }: { turn: Turn; artifacts: Artifa
   return (
     <details className="turn-changes" onToggle={(e) => expand(e.currentTarget.open)}>
       <summary>
-        本轮变更 ·{' '}
-        {written.length + rows.length + (turn.workspace ?? []).reduce((n, w) => n + w.files.length, 0)}{' '}
-        份
+        {tr(
+          '本轮变更 · {0} 份',
+          written.length + rows.length + (turn.workspace ?? []).reduce((n, w) => n + w.files.length, 0),
+        )}
       </summary>
       {expanded &&
         (linked ? (
@@ -50,7 +52,7 @@ export function TurnChanges({ turn, artifacts }: { turn: Turn; artifacts: Artifa
               target?.scrollIntoView({ block: 'center' })
             }}
           >
-            继续核对撤销差异
+            {tr('继续核对撤销差异')}
           </button>
         ) : (
           <WrittenChanges turn={turn} entries={written} />
@@ -67,27 +69,33 @@ export function TurnChanges({ turn, artifacts }: { turn: Turn; artifacts: Artifa
                 onClick={() => tool({ type: 'artifact', id: file.id, version: prior.version })}
               >
                 <FileDiff />
-                对照第 {prior.version} 版
+                {tr('对照第 {0} 版', prior.version)}
               </button>
               <button
                 className="quiet"
                 onClick={() => tool({ type: 'artifact', id: file.id, version: current.version })}
               >
-                第 {current.version} 版<ArrowUpRight />
+                {tr('第 {0} 版', current.version)}
+                <ArrowUpRight />
               </button>
               {undo && confirm !== file.id && (
                 <button className="quiet" onClick={() => setConfirm(file.id)}>
                   <Undo2 />
-                  撤销助手改动
+                  {tr('撤销助手改动')}
                 </button>
               )}
             </div>
             {undo && confirm === file.id && (
               <>
-                <p>将第 {prior.version} 版另存为新版本。已保存的历史、导出文件和外部操作都会保留。</p>
+                <p>
+                  {tr(
+                    '将第 {0} 版另存为新版本。已保存的历史、导出文件和外部操作都会保留。',
+                    prior.version,
+                  )}
+                </p>
                 <div className="actions" ref={controls}>
                   <button className="secondary" onClick={() => setConfirm(undefined)}>
-                    取消
+                    {tr('取消')}
                   </button>
                   <button
                     className="primary"
@@ -100,12 +108,12 @@ export function TurnChanges({ turn, artifacts }: { turn: Turn; artifacts: Artifa
                           artifactId: file.id,
                           version: current.version,
                         },
-                        '已恢复为新版本',
+                        tr('已恢复为新版本'),
                       )
                       setConfirm(undefined)
                     }}
                   >
-                    确认恢复
+                    {tr('确认恢复')}
                   </button>
                 </div>
               </>
@@ -115,8 +123,10 @@ export function TurnChanges({ turn, artifacts }: { turn: Turn; artifacts: Artifa
       })}
       {turn.workspace?.map((w) => (
         <div key={w.rootId} className="turn-change">
-          <strong>{w.name} · 本轮期间的目录变化</strong>
-          <small>可能包含其他人的改动。{w.limited ? '部分路径未纳入或无法比较。' : ''}</small>
+          <strong>{tr('{0} · 本轮期间的目录变化', w.name)}</strong>
+          <small>
+            {tr('可能包含其他人的改动。{0}', w.limited ? tr('部分路径未纳入或无法比较。') : '')}
+          </small>
           {w.files.map((f) => (
             <div key={f.path}>
               <button
@@ -128,21 +138,24 @@ export function TurnChanges({ turn, artifacts }: { turn: Turn; artifacts: Artifa
                 <span className="ellipsis">{f.path}</span>
                 <small>
                   {
-                    { added: '新增', removed: '移除', modified: '修改', unavailable: '未比较' }[
-                      f.status
-                    ]
+                    {
+                      added: tr('新增'),
+                      removed: tr('移除'),
+                      modified: tr('修改'),
+                      unavailable: tr('未比较'),
+                    }[f.status]
                   }
                 </small>
               </button>
               {f.counterpart && (
-                <small className="wrap">与「{f.counterpart}」内容相同，可能改过名。</small>
+                <small className="wrap">{tr('与「{0}」内容相同，可能改过名。', f.counterpart)}</small>
               )}
               {f.beforeFile && (
                 <button
                   className="quiet"
                   onClick={() => tool({ type: 'resource', resource: f.beforeFile! })}
                 >
-                  查看改前副本
+                  {tr('查看改前副本')}
                 </button>
               )}
             </div>

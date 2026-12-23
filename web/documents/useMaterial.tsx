@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import { isPage, maxPageBytes } from '../../src/protocol/page.ts'
 import { useCallback, useEffect, useState } from 'react'
 import { Search, ArrowLeft, ArrowRight } from 'lucide-react'
@@ -142,7 +143,7 @@ export function useMaterial(
         {' '}
         {canFind && (
           <IconButton
-            label="在原件中查找"
+            label={tr('在原件中查找')}
             aria-expanded={finding}
             className={finding ? 'selected' : ''}
             onClick={() => (finding ? closeFind() : find(true))}
@@ -157,9 +158,9 @@ export function useMaterial(
         {' '}
         {tabs.length > 1 && (
           <label className="sheet-picker">
-            工作表
+            {tr('工作表')}
             <select
-              aria-label="选择工作表"
+              aria-label={tr('选择工作表')}
               value={sheet ?? tabs[0]}
               onChange={(event) => {
                 seed(undefined)
@@ -213,7 +214,7 @@ export function useMaterial(
               }}
             >
               <ArrowLeft />
-              上一页
+              {tr('上一页')}
             </button>
             <small>
               {offset + 1} – {Math.min(preview.count, offset + block)} / {preview.count}
@@ -226,7 +227,7 @@ export function useMaterial(
                 page(offset + block)
               }}
             >
-              下一页
+              {tr('下一页')}
               <ArrowRight />
             </button>
           </div>

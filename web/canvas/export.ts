@@ -1,3 +1,4 @@
+import { tr } from '../i18n/editors.ts'
 import { type Canvas, photos, toSvg, type PhotoLayer } from '../../src/protocol/design.ts'
 import { client } from '../state/session.ts'
 
@@ -40,7 +41,7 @@ async function png(data: Canvas) {
   canvas.width = data.width
   canvas.height = data.height
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('无法创建画布，请尝试导出 SVG')
+  if (!ctx) throw new Error(tr('无法创建画布，请尝试导出 SVG'))
   ctx.fillStyle = data.background
   ctx.fillRect(0, 0, data.width, data.height)
   await document.fonts.ready
@@ -64,7 +65,7 @@ async function png(data: Canvas) {
     canvas.toBlob((file) => {
       canvas.width = canvas.height = 0
       if (file) resolve(file)
-      else reject(new Error('此设备暂时无法导出 PNG，请尝试导出 SVG'))
+      else reject(new Error(tr('此设备暂时无法导出 PNG，请尝试导出 SVG')))
     }, 'image/png'),
   )
 }
@@ -78,7 +79,7 @@ export async function exportPoster(data: Canvas, format: 'png' | 'svg') {
     ?.text.trim()
     .replace(/[\\/:*?"<>|]/g, '-')
     .slice(0, 40)
-  link.download = (name || '设计') + '.' + format
+  link.download = (name || tr('设计')) + '.' + format
   document.body.append(link)
   link.click()
   link.remove()

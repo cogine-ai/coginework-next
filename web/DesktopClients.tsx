@@ -1,3 +1,4 @@
+import { tr } from './i18n/devices.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { type DesktopLaunch, terminalStatus, integrationConfig } from '../src/protocol/desktop.ts'
@@ -38,23 +39,23 @@ export function DesktopClients({ back }: { back: () => void }) {
     if (!config) return
     try {
       await navigator.clipboard.writeText(config)
-      toast(choice === 'terminal' ? '已复制命令' : '已复制启动配置')
+      toast(choice === 'terminal' ? tr('已复制命令') : tr('已复制启动配置'))
     } catch {
       output.current?.select()
-      toast('已选中文字，请按复制快捷键。')
+      toast(tr('已选中文字，请按复制快捷键。'))
     }
   }
   return (
     <>
       {error ? (
         <p role="alert" className="error">
-          无法读取安装位置，请重新打开桌面端。
+          {tr('无法读取安装位置，请重新打开桌面端。')}
         </p>
       ) : !install ? (
         <Spinner />
       ) : (
         <>
-          <div className="line" role="group" aria-label="接入方式">
+          <div className="line" role="group" aria-label={tr('接入方式')}>
             {(Object.keys(destinations) as Choice[])
               .filter((k) => k !== 'terminal' || install.cli)
               .map((k) => (
@@ -64,13 +65,13 @@ export function DesktopClients({ back }: { back: () => void }) {
                   aria-pressed={choice === k}
                   onClick={() => show(k)}
                 >
-                  {destinations[k]}
+                  {tr(destinations[k])}
                 </button>
               ))}
           </div>
           {choice !== 'terminal' && (
             <label className="field">
-              应用标识
+              {tr('应用标识')}
               <input
                 value={name}
                 spellCheck={false}
@@ -79,18 +80,20 @@ export function DesktopClients({ back }: { back: () => void }) {
                 aria-invalid={!config}
               />
               {config ? (
-                <small>一个应用使用一个固定标识。默认只共享该标识创建的任务及后续对话。</small>
+                <small>{tr('一个应用使用一个固定标识。默认只共享该标识创建的任务及后续对话。')}</small>
               ) : (
-                <small className="error">请输入 1 至 64 个英文字母、数字、下划线或连字符。</small>
+                <small className="error">
+                  {tr('请输入 1 至 64 个英文字母、数字、下划线或连字符。')}
+                </small>
               )}
             </label>
           )}
           <label className="field">
             {choice === 'terminal'
               ? install.shell === 'powershell'
-                ? 'PowerShell 命令'
-                : '终端命令'
-              : '启动配置'}
+                ? tr('PowerShell 命令')
+                : tr('终端命令')
+              : tr('启动配置')}
             <textarea
               ref={output}
               className="client-launch"
@@ -102,23 +105,27 @@ export function DesktopClients({ back }: { back: () => void }) {
             />
           </label>
           <small className="muted">
-            {choice === 'terminal'
-              ? '在本机查看主机状态。把 status 换成 help 查看全部命令。'
-              : choice === 'mcp'
-                ? '合并到支持 mcpServers 的本机客户端。使用其他格式时，请保留命令、参数和环境变量。'
-                : '在编辑器中添加自定义 ACP Agent，按编辑器的格式填写命令、参数和环境变量。'}
-            使用时保持工作台或独立主机运行。移动应用后请重新复制。
+            {tr(
+              '{0}使用时保持工作台或独立主机运行。移动应用后请重新复制。',
+              choice === 'terminal'
+                ? tr('在本机查看主机状态。把 status 换成 help 查看全部命令。')
+                : choice === 'mcp'
+                  ? tr(
+                      '合并到支持 mcpServers 的本机客户端。使用其他格式时，请保留命令、参数和环境变量。',
+                    )
+                  : tr('在编辑器中添加自定义 ACP Agent，按编辑器的格式填写命令、参数和环境变量。'),
+            )}
           </small>
         </>
       )}
       <div className="actions">
         <button className="quiet" onClick={back}>
-          返回
+          {tr('返回')}
         </button>
         <div className="push" />
         <button className="primary" onClick={copy} disabled={!config}>
           <Copy />
-          {choice === 'terminal' ? '复制命令' : '复制配置'}
+          {choice === 'terminal' ? tr('复制命令') : tr('复制配置')}
         </button>
       </div>
     </>

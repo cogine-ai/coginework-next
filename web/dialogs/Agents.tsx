@@ -1,3 +1,5 @@
+import { assistantName, assistantSummary, modelName, modelProvider } from '../i18n/labels.ts'
+import { tr } from '../i18n/dialogs.ts'
 import { ScopedPreferences, type Conditions } from './ScopedPreferences.tsx'
 import { limitedPreference } from '../../src/protocol/memory.ts'
 import { useState, useEffect } from 'react'
@@ -45,8 +47,8 @@ function PriorRules({
         select('')
       }}
     >
-      <summary>查看旧版工作规则</summary>
-      <p className="muted">选中要保留的内容，加入上方工作说明。只有保存后，助手才会使用它。</p>
+      <summary>{tr('查看旧版工作规则')}</summary>
+      <p className="muted">{tr('选中要保留的内容，加入上方工作说明。只有保存后，助手才会使用它。')}</p>
       {error ? (
         <p role="alert" className="error">
           {error}
@@ -55,7 +57,7 @@ function PriorRules({
         <>
           <textarea
             readOnly
-            aria-label="旧版工作规则原文"
+            aria-label={tr('旧版工作规则原文')}
             rows={6}
             value={text}
             onSelect={(e) => {
@@ -65,7 +67,11 @@ function PriorRules({
           />
           <div className="line">
             <small>
-              {tooLong ? '合并后超出 16,000 字' : selected ? `已选 ${selected.length} 字` : 'AGENTS.md'}
+              {tooLong
+                ? tr('合并后超出 16,000 字')
+                : selected
+                  ? tr('已选 {0} 字', selected.length)
+                  : 'AGENTS.md'}
             </small>
             <span className="push" />
             <button
@@ -77,12 +83,12 @@ function PriorRules({
                 select('')
               }}
             >
-              加入工作说明
+              {tr('加入工作说明')}
             </button>
           </div>
         </>
       ) : (
-        <small>正在读取…</small>
+        <small>{tr('正在读取…')}</small>
       )}
     </details>
   )
@@ -142,7 +148,7 @@ export default function Agents() {
     setModel(entry?.model ?? '')
   }
   return (
-    <Page title={edit ? (value ? '编辑助手' : '新建助手') : '我的助手'}>
+    <Page title={edit ? (value ? tr('编辑助手') : tr('新建助手')) : tr('我的助手')}>
       {edit ? (
         <Form
           cancel={() => choose(undefined)}
@@ -163,7 +169,7 @@ export default function Agents() {
           }}
         >
           <label className="field">
-            名称
+            {tr('名称')}
             <input
               autoFocus
               required
@@ -190,18 +196,18 @@ export default function Agents() {
             ))}
           </div>
           <label className="field">
-            默认模型
+            {tr('默认模型')}
             <select value={model} onChange={(e) => setModel(e.target.value)}>
-              <option value="">随主机设置</option>
+              <option value="">{tr('随主机设置')}</option>
               {home.models.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.provider} · {m.name}
+                  {modelProvider(m)} · {modelName(m)}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            工作说明
+            {tr('工作说明')}
             <textarea
               value={instructions}
               onChange={(e) => {
@@ -209,7 +215,7 @@ export default function Agents() {
                 setInstructions(e.target.value)
               }}
               maxLength={16000}
-              placeholder="助手擅长什么，如何处理材料…"
+              placeholder={tr('助手擅长什么，如何处理材料…')}
               rows={4}
             />
           </label>
@@ -226,7 +232,7 @@ export default function Agents() {
           )}
           {!!changes.length && value && (
             <label className="field">
-              工作说明历史
+              {tr('工作说明历史')}
               <select
                 value={restore}
                 onChange={(e) => {
@@ -236,19 +242,24 @@ export default function Agents() {
                   setInstructions(old.instructions)
                 }}
               >
-                <option value="">当前名称和说明</option>
+                <option value="">{tr('当前名称和说明')}</option>
                 {changes.map((c) => (
                   <option key={c.id} value={c.id}>
-                    第 {c.revision} 版修改前 · {c.before.name} · {c.source ? '对话' : '手动编辑'} ·{' '}
-                    {shortTime(c.created)}
+                    {tr(
+                      '第 {0} 版修改前 · {1} · {2} · {3}',
+                      c.revision,
+                      c.before.name,
+                      c.source ? tr('对话') : tr('手动编辑'),
+                      shortTime(c.created),
+                    )}
                   </option>
                 ))}
               </select>
-              <small>可先在上方查看原名称和说明，保存后生效。长期偏好不变。</small>
+              <small>{tr('可先在上方查看原名称和说明，保存后生效。长期偏好不变。')}</small>
             </label>
           )}
           <label className="field">
-            长期偏好
+            {tr('长期偏好')}
             <textarea
               maxLength={8000}
               value={memory}
@@ -256,18 +267,20 @@ export default function Agents() {
                 select('')
                 remember(e.target.value)
               }}
-              placeholder="例如，财务数字保留两位小数"
+              placeholder={tr('例如，财务数字保留两位小数')}
               rows={3}
             />
           </label>
           {limitedPreference(memory) && (
-            <small>含范围或期限的行不会作为通用偏好生效。请在下方单独设置适用范围和截止日。</small>
+            <small>
+              {tr('含范围或期限的行不会作为通用偏好生效。请在下方单独设置适用范围和截止日。')}
+            </small>
           )}
           <ScopedPreferences agentId={value?.id} rows={conditions} change={changeConditions} />
           {!!history.length && (
             <>
               <label className="field">
-                偏好历史
+                {tr('偏好历史')}
                 <select
                   value={chosen}
                   onChange={(e) => {
@@ -276,24 +289,28 @@ export default function Agents() {
                     remember(row ? row.before : (value?.memory ?? ''))
                   }}
                 >
-                  <option value="">当前偏好</option>
+                  <option value="">{tr('当前偏好')}</option>
                   {history.map((h) => (
                     <option value={h.id} key={h.id}>
-                      撤回到第 {h.revision} 版修改前 · {shortTime(h.created)} ·{' '}
-                      {h.source ? '对话' : '手动编辑'}
+                      {tr(
+                        '撤回到第 {0} 版修改前 · {1} · {2}',
+                        h.revision,
+                        shortTime(h.created),
+                        h.source ? tr('对话') : tr('手动编辑'),
+                      )}
                     </option>
                   ))}
                 </select>
               </label>
               <small>
-                选中后可在上方预览，点保存才会生效。
+                {tr('选中后可在上方预览，点保存才会生效。')}
                 {(prior ?? history[0])?.source && (
                   <button
                     className="quiet"
                     type="button"
                     onClick={() => nav((prior ?? history[0])?.source?.taskId)}
                   >
-                    查看来源任务
+                    {tr('查看来源任务')}
                   </button>
                 )}
               </small>
@@ -309,37 +326,37 @@ export default function Agents() {
                 choose(undefined)
               }}
             >
-              {value.archived ? '恢复助手' : '归档助手'}
+              {value.archived ? tr('恢复助手') : tr('归档助手')}
             </button>
           )}
         </Form>
       ) : (
         <>
-          <p className="muted">每位助手拥有自己的工作说明、方法和历史。</p>
+          <p className="muted">{tr('每位助手拥有自己的工作说明、方法和历史。')}</p>
           {home.agents.map((a) => (
             <div className="directory-row" key={a.id}>
               <button className="pick-row" disabled={a.archived} onClick={() => nav(undefined, a.id)}>
                 <Avatar agent={a} />
                 <span>
-                  {a.name}
+                  {assistantName(a)}
                   <small>
                     {home.agents.some((peer) => peer.id !== a.id && peer.name === a.name)
                       ? a.id.slice(-8) + ' · '
                       : ''}
-                    {a.archived ? '已归档' : a.instructions || '通用工作助手'}
+                    {a.archived ? tr('已归档') : assistantSummary(a) || tr('通用工作助手')}
                   </small>
                 </span>
                 {agent.id === a.id && <Check />}
               </button>
               {a.archived ? (
                 <IconButton
-                  label="恢复助手"
+                  label={tr('恢复助手')}
                   onClick={() => act({ kind: 'agent.archive', agentId: a.id, archived: false })}
                 >
                   <RotateCcw />
                 </IconButton>
               ) : (
-                <IconButton label={'编辑 ' + a.name} onClick={() => start(a)}>
+                <IconButton label={tr('编辑 {0}', assistantName(a))} onClick={() => start(a)}>
                   <SquarePen />
                 </IconButton>
               )}
@@ -348,7 +365,7 @@ export default function Agents() {
           <div className="actions">
             <button className="primary" onClick={() => start()}>
               <Plus />
-              新建助手
+              {tr('新建助手')}
             </button>
           </div>
         </>

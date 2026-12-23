@@ -1,3 +1,4 @@
+import { tr } from './i18n/workspace.ts'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { BookMarked, FileText, FolderOpen, Layers3, Paperclip, Slash } from 'lucide-react'
 import type { Directory } from '../src/protocol/client.ts'
@@ -85,7 +86,7 @@ export function useCompletions({ field, current, update, notice, browse, disable
   async function choose(option: Option) {
     if (!trigger || navigation.current || current.current !== draft) return
     if (!!(option.file || option.entry) && attachmentCount(draft) >= 24) {
-      notice('一条消息最多附加 24 个文件')
+      notice(tr('一条消息最多附加 24 个文件'))
       close()
       return
     }
@@ -159,13 +160,15 @@ export function useCompletions({ field, current, update, notice, browse, disable
     menu: visible && (
       <div className="completion-menu">
         <div className="completion-head">
-          <span>{trigger?.kind === 'command' ? '指令与方法' : '引用文件'}</span>
-          <span>{loading ? '正在读取文件…' : pending ? '正在查找…' : '↑ ↓ 选择 · Esc 关闭'}</span>
+          <span>{trigger?.kind === 'command' ? tr('指令与方法') : tr('引用文件')}</span>
+          <span>
+            {loading ? tr('正在读取文件…') : pending ? tr('正在查找…') : tr('↑ ↓ 选择 · Esc 关闭')}
+          </span>
         </div>
         <div
           id={id}
           role="listbox"
-          aria-label={trigger?.kind === 'command' ? '指令与方法' : '引用文件'}
+          aria-label={trigger?.kind === 'command' ? tr('指令与方法') : tr('引用文件')}
         >
           {rows.map((row, i) => {
             const Icon = icons[row.kind]

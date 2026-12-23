@@ -236,6 +236,7 @@ export function includeOutputs(db: Store, turn: Turn, outcome: Outcome) {
       kind: 'output',
       turnId,
       detail: outputDetail(target),
+      translations: { en: { detail: outputDetail(target, 'en') } },
       reference: target.id,
     })
     if (outcome.state === 'delivered' || outcome.state === 'replied') outcome.state = 'partial'

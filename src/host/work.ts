@@ -1,3 +1,4 @@
+import { describe as describeEnglish } from '../protocol/tables-english.ts'
 import { draftDeclarations, checkPrepared } from './files/prepared.ts'
 import {
   inspectReversal,
@@ -215,8 +216,10 @@ export class Work {
       case 'table.analyze': {
         const file = db.require('resources', a.source)
         check(/\.(csv|tsv|xlsx)$/i.test(file.name), 'wrong_table', '请选择表格', 422)
+        const english = a.outputLanguage === 'en'
+        const title = english ? 'Analyze “' + file.name + '”' : '统计「' + file.name + '」'
         const input = {
-          text: '统计「' + file.name + '」\n' + describe(a.spec),
+          text: title + '\n' + (english ? describeEnglish : describe)(a.spec),
           files: [file.id],
           required: 'workbook' as const,
         }
@@ -233,11 +236,12 @@ export class Work {
             : {
                 kind: 'task.start',
                 agentId: a.agentId,
-                title: ('统计「' + file.name + '」').slice(0, 120),
+                title: title.slice(0, 120),
                 ...input,
               },
           false,
           a.spec,
+          { outputLanguage: a.outputLanguage },
         )
       }
       case 'task.start':
@@ -1114,7 +1118,10 @@ export class Work {
     a: Submit,
     automatic = false,
     analysis?: Analysis,
-    context: Pick<Turn, 'schedule' | 'refreshOf' | 'methodTrial' | 'example' | 'experiment'> = {},
+    context: Pick<
+      Turn,
+      'schedule' | 'refreshOf' | 'methodTrial' | 'example' | 'experiment' | 'outputLanguage'
+    > = {},
   ) {
     const db = this.db
     const existing = a.kind === 'task.send' ? db.require('tasks', a.taskId) : undefined

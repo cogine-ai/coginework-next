@@ -1,3 +1,4 @@
+import { tr } from './i18n/editors.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { Adjustment, Artifact } from '../src/protocol/views.ts'
 import { envelope, type Command } from '../src/protocol/envelope.ts'
@@ -15,10 +16,10 @@ export function RevisionNote({ adjustment: a }: { adjustment: Adjustment }) {
       <b>{a.order}</b>
       {changes.map((k) => (
         <span key={k}>
-          {k === 'gross' ? '原金额' : '退款'} {yuan(a.previous[k])} → {yuan(a.next[k])}
+          {k === 'gross' ? tr('原金额') : tr('退款')} {yuan(a.previous[k])} → {yuan(a.next[k])}
         </span>
       ))}
-      <strong>总计 {yuan(a.total)} 元</strong>
+      <strong>{tr('总计 {0} 元', yuan(a.total))}</strong>
     </div>
   )
 }
@@ -61,7 +62,8 @@ export function OrderEdit({
       const latest = artifact.editions.at(-1)!
       const data = await client.preview(latest.resource.id, cell.line - 1)
       const row = data.kind === 'table' ? data.rows[0] : undefined
-      if (!row || row[0] !== order || row.length !== 6) throw Error('这笔订单已变化，请查看最新版本。')
+      if (!row || row[0] !== order || row.length !== 6)
+        throw Error(tr('这笔订单已变化，请查看最新版本。'))
       if (!grossChanged) setGross(row[3]!)
       if (!refundChanged) setRefund(row[4]!)
       setBasis({ version: latest.version, gross: row[3]!, refund: row[4]! })
@@ -96,7 +98,7 @@ export function OrderEdit({
       })
       close()
       tool({ type: 'artifact', id: artifact.id, version: saved.revision })
-      toast('已复算并保存第 ' + saved.revision + ' 版')
+      toast(tr('已复算并保存第 {0} 版', saved.revision))
     } catch (e) {
       warn(message(e))
     } finally {
@@ -106,7 +108,7 @@ export function OrderEdit({
   }
   return (
     <Dialog
-      title={'修改订单 ' + order}
+      title={tr('修改订单 {0}', order)}
       close={() => {
         if (!busy) close()
       }}
@@ -119,14 +121,14 @@ export function OrderEdit({
         }}
       >
         <p className="muted wrap">
-          {[cell.row[1], cell.row[2], '第 ' + basis.version + ' 版'].filter(Boolean).join(' · ')}
+          {[cell.row[1], cell.row[2], tr('第 {0} 版', basis.version)].filter(Boolean).join(' · ')}
         </p>
         <div className="fields order-fields">
           <label className="field">
-            原金额 · D{cell.line}
+            {tr('原金额 · D{0}', cell.line)}
             <input
               ref={cell.column === 3 ? focus : undefined}
-              aria-label="原金额"
+              aria-label={tr('原金额')}
               required
               inputMode="decimal"
               maxLength={32}
@@ -134,13 +136,13 @@ export function OrderEdit({
               onChange={(e) => setGross(e.target.value)}
               disabled={busy}
             />
-            <small>原值 {yuan(Number(basis.gross))}</small>
+            <small>{tr('原值 {0}', yuan(Number(basis.gross)))}</small>
           </label>
           <label className="field">
-            退款 · E{cell.line}
+            {tr('退款 · E{0}', cell.line)}
             <input
               ref={cell.column === 4 ? focus : undefined}
-              aria-label="退款"
+              aria-label={tr('退款')}
               required
               inputMode="decimal"
               maxLength={32}
@@ -148,38 +150,45 @@ export function OrderEdit({
               onChange={(e) => setRefund(e.target.value)}
               disabled={busy}
             />
-            <small>原值 {yuan(Number(basis.refund))}</small>
+            <small>{tr('原值 {0}', yuan(Number(basis.refund)))}</small>
           </label>
         </div>
         {valid ? (
           <div className="money-note" aria-live="polite">
-            订单净额 · F{cell.line}
-            <strong>{yuan((g - r) / 100)} 元</strong>
+            {tr('订单净额 · F{0}', cell.line)}
+            <strong>{tr('{0} 元', yuan((g - r) / 100))}</strong>
           </div>
         ) : (
-          <p className="error">请填写有效金额，最多保留两位小数。</p>
+          <p className="error">{tr('请填写有效金额，最多保留两位小数。')}</p>
         )}
         {stale ? (
           <p className="error">
-            报表已有第 {artifact.version} 版。可保留你修改的金额，并从新版补全其他值。核对后再保存。
+            {tr(
+              '报表已有第 {0} 版。可保留你修改的金额，并从新版补全其他值。核对后再保存。',
+              artifact.version,
+            )}
           </p>
         ) : basis.version !== version ? (
-          <p className="muted">已载入新版本，请对照原值确认修改。</p>
+          <p className="muted">{tr('已载入新版本，请对照原值确认修改。')}</p>
         ) : (
-          <p className="muted">分类和总额会一起更新。第 {basis.version} 版仍可查看和下载。</p>
+          <p className="muted">
+            {tr('分类和总额会一起更新。第 {0} 版仍可查看和下载。', basis.version)}
+          </p>
         )}
         {error && <p className="error">{error}</p>}
         <div className="actions">
           <button className="quiet" type="button" disabled={busy} onClick={close}>
-            取消
+            {tr('取消')}
           </button>
           {stale ? (
             <button type="button" className="primary" disabled={busy} onClick={() => void compare()}>
-              {busy && <Spinner />}核对最新版本
+              {busy && <Spinner />}
+              {tr('核对最新版本')}
             </button>
           ) : (
             <button className="primary" disabled={busy || !valid || (!grossChanged && !refundChanged)}>
-              {busy && <Spinner />}保存并复算
+              {busy && <Spinner />}
+              {tr('保存并复算')}
             </button>
           )}
         </div>

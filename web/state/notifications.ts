@@ -1,5 +1,12 @@
-import { deliveryLabel } from '../../src/protocol/outcome.ts'
 import { requestLabel } from '../../src/protocol/decisions.ts'
+import {
+  activityDetail,
+  deliveryLabel,
+  remainingDetail,
+  activityTargets,
+  stateLabel,
+} from '../i18n/receipts.ts'
+import { tr } from '../i18n/workspace.ts'
 import type { Home, Task } from '../../src/protocol/views.ts'
 
 type Status = {
@@ -45,13 +52,15 @@ export function taskNotifications() {
     }
     for (const row of home.activity?.rows ?? []) {
       const status = row.kind === 'running' ? 'running' : row.requestId ? 'waiting' : undefined
+      const targets = activityTargets(row)
       if (status)
         next.set(row.taskId, {
           status,
           request: row.requestId,
-          detail: row.targets?.length
-            ? [row.detail, ...row.targets].filter(Boolean).join(' · ')
+          detail: targets?.length
+            ? [activityDetail(row), ...targets].filter(Boolean).join(' · ')
             : undefined,
+          // Compare canonical roles, so a locale change cannot trigger a second notification.
           recipient: row.requestId
             ? requestLabel({ access: home.access ?? 'owner', device: home.device }, row)
             : undefined,
@@ -102,33 +111,34 @@ export function taskNotifications() {
         !waiting &&
         !failed
       ) {
-        notices.push({ taskId, title: notice.title, body: notice.detail })
+        notices.push({
+          taskId,
+          title: stateLabel(notice.title),
+          body: notice.parts
+            ? notice.parts.target + ' · ' + stateLabel(notice.parts.message)
+            : notice.detail,
+        })
         continue
       }
+      const outstanding = entry.outcome?.remaining.find((r) => r.kind === 'edit' || r.kind === 'output')
       if (waiting || finished || failed)
         notices.push({
           taskId,
           title: waiting
-            ? (entry.recipient ??
-              (home.access && home.access !== 'owner' ? '请在主机查看待办' : '需要你回复'))
+            ? entry.recipient
+              ? stateLabel(entry.recipient)
+              : home.access && home.access !== 'owner'
+                ? tr('请在主机查看待办')
+                : tr('需要你回复')
             : (deliveryLabel(entry) ??
               (entry.outcome?.state === 'replied'
-                ? '助手已回复'
+                ? tr('助手已回复')
                 : finished
-                  ? '工作已完成'
-                  : '工作未完成')),
+                  ? tr('工作已完成')
+                  : tr('工作未完成'))),
           body:
-            home.access &&
-            home.access !== 'owner' &&
-            (entry.detail ||
-              entry.outcome?.remaining.some((r) => r.kind === 'edit' || r.kind === 'output'))
-              ? (
-                  entry.title +
-                  ' · ' +
-                  (entry.detail ??
-                    entry.outcome?.remaining.find((r) => r.kind === 'edit' || r.kind === 'output')
-                      ?.detail)
-                ).slice(0, 240)
+            home.access && home.access !== 'owner' && (entry.detail || outstanding)
+              ? (entry.title + ' · ' + (entry.detail ?? remainingDetail(outstanding!))).slice(0, 240)
               : entry.title,
         })
     }

@@ -53,6 +53,32 @@ async function open() {
   const page = await app.firstWindow({ timeout: translated ? 60000 : 16000 })
   page.setDefaultTimeout(translated ? 60000 : 10000)
   page.on('pageerror', (e) => errors.push(e.message))
+  await page.locator('.composer').waitFor()
+  const { language, preference } = await page.evaluate(() => window.cogine.language())
+  if (!report.systemLanguage) {
+    report.systemLanguage = await app.evaluate(
+      ({ app }) => app.getPreferredSystemLanguages()[0] || app.getLocale(),
+    )
+    assert.equal(preference, 'auto')
+    assert.equal(language, /^zh(?:[-_]|$)/i.test(report.systemLanguage) ? 'zh-CN' : 'en')
+    await expect(page.locator('html')).toHaveAttribute('lang', language)
+    await page.locator('.nav-footer button').last().click()
+    const toggle = page.locator('.language-select select')
+    for (const [locale, label] of [
+      ['en', 'Workspace'],
+      ['zh-CN', '工作台'],
+    ]) {
+      await toggle.selectOption(locale)
+      await expect(page.locator('html')).toHaveAttribute('lang', locale)
+      const menus = await app.evaluate(({ Menu }) =>
+        Menu.getApplicationMenu().items.map((item) => item.label),
+      )
+      assert.ok(menus.includes(label), JSON.stringify(menus))
+    }
+    await page.keyboard.press('Escape')
+  } else {
+    assert.equal(preference, 'zh-CN')
+  }
   await page.getByLabel('工作要求').waitFor()
   await expect(page.locator('html')).toHaveAttribute('data-platform', process.platform)
   assert.equal(await app.evaluate(({ app }) => app.isPackaged), !!executablePath)

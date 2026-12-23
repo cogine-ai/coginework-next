@@ -1,5 +1,10 @@
 # Changelog · 版本记录
 
+## Unreleased · 开发中
+
+- The desktop and web interfaces follow the system or browser language. Switch between English and Simplified Chinese in Settings or before pairing. The Web Clipper follows Chrome. [Language and examples](docs/guide.md#choose-a-language)
+- 桌面和网页界面默认跟随系统或浏览器语言，可在设置或配对页切换简体中文和英文。网页剪藏扩展跟随 Chrome。两套本地命令都可用。[切换语言](docs/start.md#切换语言)
+
 ## 0.1.0
 
 **First source release.** [Quick start](README.md#run-from-source) · [English guide](docs/guide.md) · [简体中文](README.zh-CN.md#从源码开始)
@@ -9,7 +14,7 @@
 - Save a method with its inputs and checks. [Run it again](docs/guide.md#check-the-workbook) when the columns change.
 - Continue the same task in a paired browser. Connect tools through the CLI, MCP, ACP, Feishu or Telegram.
 
-Run one host per personal workspace. Keep the host online for remote work. The interface currently uses Simplified Chinese. Mobile access uses the web or PWA. This release includes source and examples. Bring your own model for conversational tasks.
+Run one host per personal workspace. Keep the host online for remote work. This release uses a Simplified Chinese interface. Mobile access uses the web or PWA. This release includes source and examples. Bring your own model for conversational tasks.
 
 ### 简体中文
 

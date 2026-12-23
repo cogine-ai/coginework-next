@@ -58,6 +58,7 @@ export function sharedRequest(request: Request): Request {
   return {
     ...request,
     verification: undefined,
+    translations: undefined,
     detail: '请在主机工作台查看详情并确认。',
     options: [],
     answer: undefined,

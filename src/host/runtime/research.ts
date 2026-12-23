@@ -236,6 +236,9 @@ export function projectReader(db: Store, child: Task) {
       id: digest(stable([child.id, q.id])),
       revision: parent.revision,
       title: row.assistant + ' · ' + q.title,
+      translations: q.translations?.en && {
+        en: { ...q.translations.en, title: row.assistant + ' · ' + q.translations.en.title },
+      },
       forwarded: {
         taskId: child.id,
         turnId: t.id,

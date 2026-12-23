@@ -1,3 +1,4 @@
+import { englishDecisionTitle } from '../protocol/decisions.ts'
 import type { Store } from './store.ts'
 import type { Task } from '../protocol/views.ts'
 import { activityPageSize, type ActiveTask, type ActivityPage } from '../protocol/activity.ts'
@@ -49,6 +50,15 @@ function describe(db: Store, t: Task): ActiveTask {
       ...base,
       kind: 'partial',
       detail: first?.detail ?? pending[0]?.detail,
+      translations: {
+        en: {
+          detail: (first ?? pending[0])?.translations?.en?.detail,
+          targets:
+            files.length > 1
+              ? files.slice(1, 5).map((r) => r.translations?.en?.detail ?? r.detail)
+              : undefined,
+        },
+      },
       ...(first
         ? {
             targets: files.slice(1, 5).map((r) => r.detail),
@@ -72,12 +82,16 @@ function describe(db: Store, t: Task): ActiveTask {
   if (t.status === 'waiting' && t.active) {
     const turn = db.get('turns', t.active)
     const request = turn?.requests.find((q) => q.answer === undefined && q.revision === turn.revision)
+    const english = request && englishDecisionTitle(request)
     return {
       ...base,
       kind: request?.kind ?? 'question',
       requestId: request?.id,
       ...(request?.decision ? { decision: request.decision } : {}),
       detail: request?.title.slice(0, 140),
+      ...(english && {
+        translations: { en: { detail: english.slice(0, 140) } },
+      }),
       targets: [
         ...new Set(
           [

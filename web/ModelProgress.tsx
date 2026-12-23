@@ -1,3 +1,4 @@
+import { tr } from './i18n/conversation.ts'
 import { useEffect, useState } from 'react'
 import type { ModelWait } from '../src/protocol/views.ts'
 import { Spinner } from './ui.tsx'
@@ -28,18 +29,22 @@ export function ModelProgress({ wait }: { wait: ModelWait }) {
   const remaining = Math.ceil(((wait.until ?? now) - now) / 1000)
   const retry = wait.phase === 'retry'
   const title =
-    wait.phase === 'retry' ? (remaining > 0 ? '正在等待重试' : '正在准备重试') : label[wait.phase]
+    wait.phase === 'retry'
+      ? remaining > 0
+        ? tr('正在等待重试')
+        : tr('正在准备重试')
+      : tr(label[wait.phase])
   const elapsed =
-    seconds < 60 ? seconds + ' 秒' : Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒'
+    seconds < 60 ? tr('{0} 秒', seconds) : tr('{0} 分 {1} 秒', Math.floor(seconds / 60), seconds % 60)
   return (
-    <span className="doing model-progress" role="status" aria-label="模型进度">
+    <span className="doing model-progress" role="status" aria-label={tr('模型进度')}>
       <Spinner />
       <span>
         {title}
-        {!retry && wait.attempt > 1 ? ' · 第 ' + wait.attempt + ' 次尝试' : ''}
+        {!retry && wait.attempt > 1 ? tr(' · 第 {0} 次尝试', wait.attempt) : ''}
       </span>
       {retry && remaining > 1 ? (
-        <small aria-live="off">{remaining} 秒后</small>
+        <small aria-live="off">{tr('{0} 秒后', remaining)}</small>
       ) : !retry && seconds > 0 ? (
         <small aria-live="off">{elapsed}</small>
       ) : null}

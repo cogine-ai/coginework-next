@@ -1,3 +1,4 @@
+import type { Translations } from './language.ts'
 import { z } from 'zod'
 
 // Reader data lives outside task threads, revisions, downloads and model input.
@@ -31,6 +32,7 @@ export interface PageCarry {
   revision: number
   compatible: boolean
   detail: string
+  translations?: Translations<{ detail: string }>
   rename?: { from: string; to: string }
 }
 export type PageProgress = z.infer<typeof progressUpdate> & { carry?: PageCarry; resumedFrom?: number }

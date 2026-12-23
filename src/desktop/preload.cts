@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron') as typeof import('ele
 // never the workstation bearer, Node primitives or a generic IPC bridge.
 contextBridge.exposeInMainWorld('cogine', {
   platform: process.platform,
+  language: (preference?: string) => ipcRenderer.invoke('cw:language', preference),
   selectWindow: () => ipcRenderer.invoke('cw:window-select'),
   operateWindow: (id: string, request: unknown) => ipcRenderer.invoke('cw:window-action', id, request),
   releaseWindow: (id: string) => ipcRenderer.send('cw:window-release', id),

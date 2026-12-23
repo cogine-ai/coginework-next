@@ -12,7 +12,7 @@
 
 ## 从源码开始
 
-**[v0.1.0](https://github.com/cogine-ai/coginework-next/releases/tag/v0.1.0) · 源码版**　下载并解压这个仓库的源码，或克隆后进入含 `package.json` 的目录。推荐 [Node.js](https://nodejs.org/) **24.24.0** 和随附的 npm。首次安装需要网络，试用下面的本地示例无需模型、API 密钥或云端账号。
+要使用双语界面，请克隆仓库并进入含 `package.json` 的目录。[v0.1.0 源码版](https://github.com/cogine-ai/coginework-next/releases/tag/v0.1.0) 仍使用原来的中文界面。推荐 [Node.js](https://nodejs.org/) **24.24.0** 和随附的 npm。首次安装需要网络，试用下面的本地示例无需模型、API 密钥或云端账号。
 
 ```sh
 npm ci --ignore-scripts
@@ -21,6 +21,8 @@ npm start
 ```
 
 打开 [127.0.0.1:4747](http://127.0.0.1:4747/)。端口已占用时用 `npm start -- --port 0`，以终端输出的地址为准。按 Ctrl+C 停止。[单独试用、数据位置和常见问题](docs/start.md#第一次启动)
+
+界面默认跟随系统或浏览器语言。中文环境显示简体中文，其他语言显示英文。在「设置 → 语言」里可以单独为这台设备选语言，手机在配对前也能选。切换语言会保留草稿和原文件。[语言和本地命令](docs/start.md#切换语言)
 
 ### 换一份表，验一次结果
 

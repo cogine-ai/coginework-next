@@ -1,3 +1,4 @@
+import { tr } from './i18n/methods.ts'
 import { missingFragments } from '../src/protocol/learning.ts'
 import { useEffect, useState } from 'react'
 import type { Turn } from '../src/protocol/views.ts'
@@ -37,7 +38,7 @@ export function MethodLearning({ turn }: { turn: Turn }) {
   if (!lesson || !source)
     return e ? (
       <button className="quiet" onClick={() => (failed ? reload((n) => n + 1) : nav(e.sourceTask))}>
-        {failed ? '重试载入方法依据' : '返回纠正任务'}
+        {failed ? tr('重试载入方法依据') : tr('返回纠正任务')}
       </button>
     ) : null
   const { method, evidence, comparison, saved, dismissed } = lesson
@@ -62,7 +63,7 @@ export function MethodLearning({ turn }: { turn: Turn }) {
       } else if (choice === 'restore') {
         if (!current || !saved || current.revision !== saved) return
         const [prior] = await client.versions(method.id, method.revision)
-        if (!prior) throw Error('没有找到原版本。')
+        if (!prior) throw Error(tr('没有找到原版本。'))
         const { name, agentId, sourceTask, enabled, description, instructions } = prior
         const done = await send({
           kind: 'method.save',
@@ -75,11 +76,11 @@ export function MethodLearning({ turn }: { turn: Turn }) {
           instructions,
           revision: saved,
         })
-        toast('已恢复为第 ' + done.revision + ' 版，保留比较记录。')
+        toast(tr('已恢复为第 {0} 版，保留比较记录。', done.revision))
       } else {
         await send({ kind: 'method.decide', ...ref, choice, comparisonId: e ? turn.id : undefined })
         if (e) reload((n) => n + 1)
-        toast(choice === 'accept' ? '已更新方法，原任务不变。' : '已搁置建议。')
+        toast(choice === 'accept' ? tr('已更新方法，原任务不变。') : tr('已搁置建议。'))
       }
       confirm(false)
     } catch (err) {
@@ -89,36 +90,39 @@ export function MethodLearning({ turn }: { turn: Turn }) {
     }
   }
   const verdict = dismissed
-    ? '已搁置'
+    ? tr('已搁置')
     : previous
-      ? '已另试新材料'
+      ? tr('已另试新材料')
       : saved
-        ? '已采用为第 ' + saved + ' 版'
+        ? tr('已采用为第 {0} 版', saved)
         : stale
-          ? '方法已变化'
+          ? tr('方法已变化')
           : e
-            ? '同一份材料，两版结果'
-            : '两次提到相似的改动'
+            ? tr('同一份材料，两版结果')
+            : tr('两次提到相似的改动')
   const restore = saved && current?.revision === saved && !previous
   const impact = (
     <div className="learn-effect">
-      <div>所有项目下次使用「{method.name}」时生效，已完成的任务保持原样。</div>
+      <div>{tr('所有项目下次使用「{0}」时生效，已完成的任务保持原样。', method.name)}</div>
       {!!fixed.length && (
         <strong>
-          以下计划固定了版本，更新后将暂停，需重新确认。{fixed.map((s) => s.name).join('、')}
+          {tr(
+            '以下计划固定了版本，更新后将暂停，需重新确认。{0}',
+            fixed.map((s) => s.name).join(tr('、')),
+          )}
         </strong>
       )}
-      {!!latest.length && <div>这些计划会使用新版。{latest.map((s) => s.name).join('、')}</div>}
+      {!!latest.length && (
+        <div>{tr('这些计划会使用新版。{0}', latest.map((s) => s.name).join(tr('、')))}</div>
+      )}
     </div>
   )
   return (
-    <section className="review-result learning" aria-label="方法改进">
+    <section className="review-result learning" aria-label={tr('方法改进')}>
       <strong>{verdict}</strong>
-      <small>
-        {method.name} · 第 {method.revision} 版 · {lesson.project}
-      </small>
+      <small>{tr('{0} · 第 {1} 版 · {2}', method.name, method.revision, lesson.project)}</small>
       <details open={!e && open}>
-        <summary>查看两次纠正</summary>
+        <summary>{tr('查看两次纠正')}</summary>
         {evidence.map((q, i) => (
           <button className="quiet evidence-link" onClick={() => nav(q.taskId)} key={q.turnId}>
             {i + 1}　{q.quote} ↗
@@ -132,23 +136,23 @@ export function MethodLearning({ turn }: { turn: Turn }) {
             <ins>{proof.after}</ins>
           </div>
           <div className="learn-evidence">
-            <small>试用材料</small>
+            <small>{tr('试用材料')}</small>
             <div>{proof.sample}</div>
           </div>
-          <span>核对要点　{proof.criterion}</span>
+          <span>{tr('核对要点　{0}', proof.criterion)}</span>
           {!!missing.length && (
             <p className="learn-check">
-              建议版未照录原结果中的「{missing.join('」「')}」，请核对是否有遗漏。
+              {tr('建议版未照录原结果中的「{0}」，请核对是否有遗漏。', missing.join(tr('」「')))}
             </p>
           )}
           {e.previous && e.proposed && (
             <div className="learn-grid">
               <div>
-                <small>原方法</small>
+                <small>{tr('原方法')}</small>
                 <div>{e.previous}</div>
               </div>
               <div>
-                <small>建议版</small>
+                <small>{tr('建议版')}</small>
                 <div>{e.proposed}</div>
               </div>
             </div>
@@ -156,21 +160,23 @@ export function MethodLearning({ turn }: { turn: Turn }) {
         </>
       )}
       {e && open && !finished && turn.status === 'running' && (
-        <div>各自独立作答，只读试用材料，不调用外部工具。</div>
+        <div>{tr('各自独立作答，只读试用材料，不调用外部工具。')}</div>
       )}
       {open && !e && !comparison && (
         <small>
-          用当前模型拟一处改动。用新材料各试一遍，共最多三次请求。只发送方法、两句纠正和试用材料。
+          {tr(
+            '用当前模型拟一处改动。用新材料各试一遍，共最多三次请求。只发送方法、两句纠正和试用材料。',
+          )}
         </small>
       )}
       {open && e && sample !== undefined && (
         <label>
-          换一份材料
+          {tr('换一份材料')}
           <textarea
             rows={3}
             maxLength={1200}
             value={sample}
-            placeholder="只填新内容，不放答案。两版将各运行一次。"
+            placeholder={tr('只填新内容，不放答案。两版将各运行一次。')}
             onChange={(evt) => changeSample(evt.target.value)}
           />
         </label>
@@ -179,17 +185,17 @@ export function MethodLearning({ turn }: { turn: Turn }) {
       <div className="learn-actions">
         {open && different && sample === undefined && (
           <button className="primary" disabled={pending} onClick={() => run('accept')}>
-            采用这处修改
+            {tr('采用这处修改')}
           </button>
         )}
         {open && !e && !comparison && (
           <button className="secondary" disabled={pending} onClick={() => run('compare')}>
-            用新材料比较
+            {tr('用新材料比较')}
           </button>
         )}
         {(!e || previous) && comparison && (
           <button className="secondary" onClick={() => nav(comparison.taskId)}>
-            查看最新比较
+            {tr('查看最新比较')}
           </button>
         )}
         {open &&
@@ -198,7 +204,7 @@ export function MethodLearning({ turn }: { turn: Turn }) {
           finished &&
           (sample === undefined ? (
             <button className="secondary" onClick={() => changeSample('')}>
-              换材料再试
+              {tr('换材料再试')}
             </button>
           ) : (
             <>
@@ -207,41 +213,41 @@ export function MethodLearning({ turn }: { turn: Turn }) {
                 disabled={pending || sample.trim().length < 4}
                 onClick={() => run('compare')}
               >
-                比较两版
+                {tr('比较两版')}
               </button>
               <button className="quiet" onClick={() => changeSample(undefined)}>
-                取消
+                {tr('取消')}
               </button>
             </>
           ))}
         {open && (!e || finished) && sample === undefined && (
           <button className="quiet" disabled={pending} onClick={() => run('dismiss')}>
-            搁置建议
+            {tr('搁置建议')}
           </button>
         )}
         {restore &&
           (ready ? (
             <>
               <button className="secondary" disabled={pending} onClick={() => run('restore')}>
-                确认恢复为新版本
+                {tr('确认恢复为新版本')}
               </button>
               <button className="quiet" onClick={() => confirm(false)}>
-                取消
+                {tr('取消')}
               </button>
             </>
           ) : (
             <button className="secondary" onClick={() => confirm(true)}>
-              恢复第 {method.revision} 版
+              {tr('恢复第 {0} 版', method.revision)}
             </button>
           ))}
         {saved && !restore && (
           <button className="secondary" onClick={() => modal('methods')}>
-            查看方法版本
+            {tr('查看方法版本')}
           </button>
         )}
         {e && (
           <button className="quiet" onClick={() => nav(e.sourceTask)}>
-            返回纠正任务
+            {tr('返回纠正任务')}
           </button>
         )}
       </div>

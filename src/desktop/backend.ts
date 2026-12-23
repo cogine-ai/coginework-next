@@ -1,3 +1,4 @@
+import { tr } from './messages.ts'
 import { fork, type ChildProcess } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -44,14 +45,14 @@ async function launch(root: string, port: number, onLoss: () => void): Promise<B
   let ready = false
   try {
     const url = await new Promise<string>((resolve, reject) => {
-      const timeout = setTimeout(() => reject(Error('等待工作主机超时')), 35_000)
+      const timeout = setTimeout(() => reject(Error(tr('等待工作主机超时'))), 35_000)
       child.once('error', (err) => {
         clearTimeout(timeout)
         reject(err)
       })
       child.once('exit', () => {
         clearTimeout(timeout)
-        if (!ready) reject(Error('工作主机已退出'))
+        if (!ready) reject(Error(tr('工作主机已退出')))
         else if (!stopping) onLoss()
       })
       child.once('message', (event: BootMessage) => {
@@ -61,7 +62,7 @@ async function launch(root: string, port: number, onLoss: () => void): Promise<B
         } else if (event.type === 'ready' && /^http:\/\/127\.0\.0\.1:\d+$/.test(event.url)) {
           ready = true
           resolve(event.url)
-        } else reject(Error('工作主机响应无效'))
+        } else reject(Error(tr('工作主机响应无效')))
       })
     })
     return { url, owned: true, close }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import type { Client } from '../../src/protocol/client.ts'
 import {
   pageSample,
@@ -17,7 +18,7 @@ export async function tryPage(client: Client, request: PageRequest): Promise<Pag
       await client.download(request.fileId, AbortSignal.timeout(3500)),
     )
   } catch {
-    return { id, state: 'unavailable', detail: '未能读取试用文件。' }
+    return { id, state: 'unavailable', detail: tr('未能读取试用文件。') }
   }
   async function screen(width: number) {
     let entries: PageEntries = []
@@ -86,22 +87,22 @@ export async function tryPage(client: Client, request: PageRequest): Promise<Pag
         id,
         state: already ? 'failed' : 'observed',
         sample: shown.sample,
-        detail:
-          shown.width +
-          'px · 第 ' +
-          step +
-          ' 步' +
-          (already ? '操作前已满足预期，无法据此确认变化。' : '已操作，未指定核对条件。') +
-          (shown.sample.onReopen !== undefined
-            ? '已重新打开，以下仅为观察记录。'
-            : '这一步之后的操作和重开未核对。'),
+        detail: tr(
+          '{0}px · 第 {1} 步{2}{3}',
+          shown.width,
+          step,
+          already ? tr('操作前已满足预期，无法据此确认变化。') : tr('已操作，未指定核对条件。'),
+          shown.sample.onReopen !== undefined
+            ? tr('已重新打开，以下仅为观察记录。')
+            : tr('这一步之后的操作和重开未核对。'),
+        ),
       }
     }
     const restored = both.every((s) => s.restored === true)
     const reload = restored
-      ? '，重开后仍符合预期'
+      ? tr('，重开后仍符合预期')
       : both.some((s) => s.restored !== undefined)
-        ? '。重开时未能在两种宽度下复现此状态'
+        ? tr('。重开时未能在两种宽度下复现此状态')
         : ''
     const steps = action ? [action, ...(action.next ?? [])] : []
     const names = both[0]!.operated
@@ -112,15 +113,16 @@ export async function tryPage(client: Client, request: PageRequest): Promise<Pag
     const evidence = steps
       .map((step, i) =>
         [
-          (step.fill === undefined ? '点按' : '填写') +
-            '「' +
-            (controls?.[i] ?? step.target).slice(0, 42) +
-            '」',
-          step.expect && '看到「' + step.expect.slice(0, 42) + '」',
-          step.checked !== undefined && (step.checked ? '已勾选' : '未勾选'),
+          tr(
+            '{0}「{1}」',
+            step.fill === undefined ? tr('点按') : tr('填写'),
+            (controls?.[i] ?? step.target).slice(0, 42),
+          ),
+          step.expect && tr('看到「{0}」', step.expect.slice(0, 42)),
+          step.checked !== undefined && (step.checked ? tr('已勾选') : tr('未勾选')),
         ]
           .filter(Boolean)
-          .join('，'),
+          .join(tr('，')),
       )
       .join(' → ')
     return action
@@ -130,15 +132,15 @@ export async function tryPage(client: Client, request: PageRequest): Promise<Pag
           reopened: restored || undefined,
           completed: steps.length,
           controls,
-          detail: ('宽屏和窄屏均已' + evidence + reload).slice(0, 480),
+          detail: tr('宽屏和窄屏均已{0}{1}', evidence, reload).slice(0, 480),
         }
       : {
           id,
           state: 'opened',
-          detail: (
-            '宽屏和窄屏都能打开，尚未操作。' +
-            (labels.length ? '可见控件有 ' + labels.join('、').slice(0, 238) : '') +
-            (preview ? '。初始文字 ' + preview : '')
+          detail: tr(
+            '宽屏和窄屏都能打开，尚未操作。{0}{1}',
+            labels.length ? tr('可见控件有 {0}', labels.join(tr('、')).slice(0, 238)) : '',
+            preview ? tr('。初始文字 {0}', preview) : '',
           ).slice(0, 480),
         }
   } catch (e) {
@@ -150,7 +152,7 @@ export async function tryPage(client: Client, request: PageRequest): Promise<Pag
         e instanceof Error && 'observed' in e && typeof e.observed === 'string'
           ? e.observed
           : undefined,
-      detail: (e instanceof Error ? e.message : '无法加载交互页').slice(0, 480),
+      detail: (e instanceof Error ? e.message : tr('无法加载交互页')).slice(0, 480),
     }
   }
 }

@@ -1,4 +1,5 @@
-export type EditorInput = { bytes: Uint8Array; name: string; readOnly: boolean }
+import type { Language } from '../../src/protocol/language.ts'
+export type EditorInput = { language: Language; bytes: Uint8Array; name: string; readOnly: boolean }
 export type EditorEvent =
   | { kind: 'ready' | 'dirty' | 'save' }
   | { kind: 'result'; bytes: Uint8Array }

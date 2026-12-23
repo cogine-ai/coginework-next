@@ -1,3 +1,5 @@
+import { tr } from './i18n/devices.ts'
+import { language } from './i18n/language.ts'
 import { useState, useEffect, useRef } from 'react'
 import { Check, Copy, Smartphone, Monitor, Pause, Play, QrCode } from 'lucide-react'
 import type { ConnectView, Invitation } from '../src/protocol/connect.ts'
@@ -35,18 +37,18 @@ function ContinueTask({ url }: { url: string }) {
     <>
       <button className="secondary" aria-expanded={opened} onClick={() => open(!opened)}>
         <QrCode />
-        {opened ? '收起任务码' : '已配对设备打开当前任务'}
+        {opened ? tr('收起任务码') : tr('已配对设备打开当前任务')}
       </button>
       {opened && (
         <section className="qr">
           {error ? (
             <p role="alert">{error}</p>
           ) : image ? (
-            <img width="184" height="184" src={image} alt="任务二维码" />
+            <img width="184" height="184" src={image} alt={tr('任务二维码')} />
           ) : (
             <Spinner />
           )}
-          <small>请用已配对的浏览器打开。这个码只包含任务地址，不授予访问权限。</small>
+          <small>{tr('请用已配对的浏览器打开。这个码只包含任务地址，不授予访问权限。')}</small>
         </section>
       )}
     </>
@@ -67,12 +69,12 @@ function CheckAddress({ address, relay }: { address: string; relay?: boolean }) 
     try {
       const response = await client.checkConnect(abort.signal)
       if (response.address !== address) return
-      if (response.ok) report('主机已通过此地址连回本机。手机网络可能不同。')
+      if (response.ok) report(tr('主机已通过此地址连回本机。手机网络可能不同。'))
       else
         warn(
           relay
-            ? '未能连回主机。请检查站点证书和两端转发进程。'
-            : '未能连回主机。请核对站点地址、网络和转发设置。',
+            ? tr('未能连回主机。请检查站点证书和两端转发进程。')
+            : tr('未能连回主机。请核对站点地址、网络和转发设置。'),
         )
     } catch (e) {
       if (!abort.signal.aborted) warn(message(e))
@@ -86,14 +88,16 @@ function CheckAddress({ address, relay }: { address: string; relay?: boolean }) 
         {busy ? (
           <>
             <Spinner />
-            正在检查
+            {tr('正在检查')}
           </>
         ) : (
-          '检查入口'
+          tr('检查入口')
         )}
       </button>
       <span role="status" className={error ? 'error' : 'muted'}>
-        {error || result || (relay ? '自建转发 · 配对仍由本机确认' : '从主机测试此地址能否连回这里')}
+        {error ||
+          result ||
+          (relay ? tr('自建转发 · 配对仍由本机确认') : tr('从主机测试此地址能否连回这里'))}
       </span>
     </div>
   )
@@ -219,18 +223,18 @@ export function Connect() {
     view?.networks?.find((n) => n.address === network)?.address ?? view?.networks?.[0]?.address
   const pending = view?.devices.filter((d) => d.state === 'pending') ?? []
   return (
-    <Dialog title="连接设备" close={() => modal()}>
+    <Dialog title={tr('连接设备')} close={() => modal()}>
       <div className="dialog-body">
         {!view ? (
           !error && <Spinner />
         ) : !view.address ? (
           <>
-            <h3>在同一网络接续工作</h3>
-            <p className="muted">让手机或另一台电脑连接到这台主机。扫码后需要在主机上确认。</p>
+            <h3>{tr('在同一网络接续工作')}</h3>
+            <p className="muted">{tr('让手机或另一台电脑连接到这台主机。扫码后需要在主机上确认。')}</p>
             {activeIP ? (
               <>
                 <label className="field">
-                  本机网络
+                  {tr('本机网络')}
                   <select value={activeIP} onChange={(e) => selectNetwork(e.target.value)}>
                     {view.networks?.map((n) => (
                       <option value={n.address} key={n.address}>
@@ -240,27 +244,31 @@ export function Connect() {
                   </select>
                 </label>
                 <p className="muted">
-                  局域网直连使用明文
-                  HTTP，请仅在可信网络开启。退出主机后入口会关闭，已配对设备的授权会保留。
+                  {tr(
+                    '局域网直连使用明文 HTTP，请仅在可信网络开启。退出主机后入口会关闭，已配对设备的授权会保留。',
+                  )}
                 </p>
                 <button className="primary" disabled={busy} onClick={() => lan(activeIP)}>
                   <Smartphone />
-                  开启局域网连接
+                  {tr('开启局域网连接')}
                 </button>
               </>
             ) : (
-              <p>暂未找到私网地址。请检查 Wi-Fi 或有线网络。</p>
+              <p>{tr('暂未找到私网地址。请检查 Wi-Fi 或有线网络。')}</p>
             )}
             <details className="connect-help">
-              <summary>使用自己的 HTTPS 地址</summary>
+              <summary>{tr('使用自己的 HTTPS 地址')}</summary>
               <p>
-                设置 <code>CW_CONNECT_URL</code> 并重启主机。将该地址转发到独立远程端口{' '}
+                {tr('设置 ')}
+                <code>CW_CONNECT_URL</code>
+                {tr(' 并重启主机。将该地址转发到独立远程端口 ')}
                 <code>4748</code>
-                。请始终保留本机端口只供本机使用。
+                {tr('。请始终保留本机端口只供本机使用。')}
               </p>
               <p>
-                只有出站连接时，可用 <code>cw prepare-relay</code> 准备自建转发。发布步骤见项目的
-                Connect 部署说明。
+                {tr('只有出站连接时，可用 ')}
+                <code>cw prepare-relay</code>
+                {tr(' 准备自建转发。发布步骤见项目的 Connect 部署说明。')}
               </p>
             </details>
           </>
@@ -275,7 +283,7 @@ export function Connect() {
                 onClick={() => manage({ kind: 'pause', paused: !view.paused })}
               >
                 {view.paused ? <Play /> : <Pause />}
-                {view.paused ? '恢复连接' : '暂停远程'}
+                {view.paused ? tr('恢复连接') : tr('暂停远程')}
               </button>
             </div>
             {!view.temporary && (
@@ -283,7 +291,7 @@ export function Connect() {
             )}
             {view.temporary && (
               <button className="quiet" disabled={busy} onClick={() => lan(null)}>
-                关闭局域网入口
+                {tr('关闭局域网入口')}
               </button>
             )}
             {!view.paused && (
@@ -291,10 +299,12 @@ export function Connect() {
                 {pending.map((d) => (
                   <section className="verify-device" key={d.id}>
                     <strong>
-                      {d.label} 正在申请{d.access === 'view' ? '查看' : '控制'}
+                      {tr('{0} 正在申请{1}', d.label, d.access === 'view' ? tr('查看') : tr('控制'))}
                     </strong>
                     <div className="verification">{d.check}</div>
-                    <p className="muted">请核对另一端的数字。确认后，此设备可以访问当前空间。</p>
+                    <p className="muted">
+                      {tr('请核对另一端的数字。确认后，此设备可以访问当前空间。')}
+                    </p>
                     <div className="actions">
                       <button
                         className="quiet"
@@ -307,7 +317,7 @@ export function Connect() {
                           })
                         }
                       >
-                        拒绝
+                        {tr('拒绝')}
                       </button>
                       {d.access === 'control' && (
                         <button
@@ -315,7 +325,7 @@ export function Connect() {
                           disabled={busy}
                           onClick={() => manage({ kind: 'approve', access: 'view', deviceId: d.id })}
                         >
-                          仅允许查看
+                          {tr('仅允许查看')}
                         </button>
                       )}
                       <button
@@ -323,7 +333,7 @@ export function Connect() {
                         disabled={busy}
                         onClick={() => manage({ kind: 'approve', access: d.access, deviceId: d.id })}
                       >
-                        确认连接
+                        {tr('确认连接')}
                       </button>
                     </div>
                   </section>
@@ -331,13 +341,19 @@ export function Connect() {
                 {!pending.length &&
                   (invite ? (
                     <section className="qr">
-                      {qr ? <img src={qr} width="176" height="176" alt="配对二维码" /> : <Spinner />}
-                      <p>请用新设备扫码，或输入下面的一次性邀请码。</p>
+                      {qr ? (
+                        <img src={qr} width="176" height="176" alt={tr('配对二维码')} />
+                      ) : (
+                        <Spinner />
+                      )}
+                      <p>{tr('请用新设备扫码，或输入下面的一次性邀请码。')}</p>
                       <code>{invite.code}</code>
-                      <small>{new Date(invite.expires).toLocaleTimeString('zh-CN')} 前有效</small>
+                      <small>
+                        {tr('{0} 前有效', new Date(invite.expires).toLocaleTimeString(language()))}
+                      </small>
                       <div className="actions">
                         <button className="quiet" onClick={() => display(undefined)}>
-                          返回
+                          {tr('返回')}
                         </button>
                         <button
                           className="secondary"
@@ -346,12 +362,12 @@ export function Connect() {
                               await navigator.clipboard.writeText(invite.url)
                               done(true)
                             } catch {
-                              warn('复制失败，请扫码或手动输入邀请码')
+                              warn(tr('复制失败，请扫码或手动输入邀请码'))
                             }
                           }}
                         >
                           {copied ? <Check /> : <Copy />}
-                          {copied ? '已复制' : '复制链接'}
+                          {copied ? tr('已复制') : tr('复制链接')}
                         </button>
                       </div>
                     </section>
@@ -363,13 +379,13 @@ export function Connect() {
                         />
                       )}
                       <label className="field">
-                        新设备权限
+                        {tr('新设备权限')}
                         <select
                           value={access}
                           onChange={(e) => setAccess(e.target.value === 'view' ? 'view' : 'control')}
                         >
-                          <option value="control">可控制 · 可以发起和继续任务</option>
-                          <option value="view">仅查看 · 可以阅读和下载</option>
+                          <option value="control">{tr('可控制 · 可以发起和继续任务')}</option>
+                          <option value="view">{tr('仅查看 · 可以阅读和下载')}</option>
                         </select>
                       </label>
                       {item && (
@@ -379,17 +395,17 @@ export function Connect() {
                             checked={keepTask}
                             onChange={(e) => openCurrent(e.target.checked)}
                           />
-                          配对后打开当前任务
+                          {tr('配对后打开当前任务')}
                         </label>
                       )}
-                      <small className="muted">授权范围是当前工作空间，包含其他任务。</small>
+                      <small className="muted">{tr('授权范围是当前工作空间，包含其他任务。')}</small>
                       <button
                         className="primary"
                         disabled={busy}
                         onClick={() => manage({ kind: 'invite', access })}
                       >
                         <Smartphone />
-                        生成配对码
+                        {tr('生成配对码')}
                       </button>
                     </>
                   ))}
@@ -413,8 +429,11 @@ export function Connect() {
                   {d.label}
                   <small className="device-code">{identifier}</small>
                   <small>
-                    {d.access === 'control' ? '可控制' : '仅查看'} · 有效至{' '}
-                    {new Date(d.expires).toLocaleDateString('zh-CN')}
+                    {tr(
+                      '{0} · 有效至 {1}',
+                      d.access === 'control' ? tr('可控制') : tr('仅查看'),
+                      new Date(d.expires).toLocaleDateString(language()),
+                    )}
                   </small>
                 </span>
               </div>
@@ -424,7 +443,7 @@ export function Connect() {
                   disabled={busy}
                   onClick={() => inspect({ device: d, kind: 'approvals' })}
                 >
-                  确认权限
+                  {tr('确认权限')}
                 </button>
               )}
               <button
@@ -432,14 +451,14 @@ export function Connect() {
                 disabled={busy}
                 onClick={() => inspect({ device: d, kind: 'rename' })}
               >
-                改名
+                {tr('改名')}
               </button>
               <button
                 className="quiet danger"
                 disabled={busy}
                 onClick={() => inspect({ device: d, kind: 'revoke' })}
               >
-                撤销
+                {tr('撤销')}
               </button>
             </div>
           )

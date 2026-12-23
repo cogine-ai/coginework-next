@@ -1,3 +1,4 @@
+import { tr } from './i18n/extensions.ts'
 import { useRef, useState } from 'react'
 import { ArrowRight, FileArchive, ArchiveRestore, CheckCircle2 } from 'lucide-react'
 import type { ImportPreview } from '../src/protocol/import.ts'
@@ -8,10 +9,12 @@ import { Dialog, Spinner, sizeText } from './ui.tsx'
 export function ImportBackup() {
   const { modal, nav, session } = useDesk()
   const [file, choose] = useState<File>()
-  const [source, setSource] = useState('旧版 CogineWork')
-  const [space, setSpace] = useState('个人')
+  const [customSource, setSource] = useState<string>()
+  const [customSpace, setSpace] = useState<string>()
   const [withMemory, include] = useState(false)
   const [report, show] = useState<ImportPreview>()
+  const source = customSource ?? report?.source ?? tr('旧版 CogineWork')
+  const space = customSpace ?? report?.space ?? tr('个人')
   const [busy, lock] = useState(false)
   const [error, warn] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -49,18 +52,21 @@ export function ImportBackup() {
     }
   }
   return (
-    <Dialog title={done ? '已导入旧版工作' : report ? '核对导入内容' : '导入旧版工作'} close={close}>
+    <Dialog
+      title={done ? tr('已导入旧版工作') : report ? tr('核对导入内容') : tr('导入旧版工作')}
+      close={close}
+    >
       <div className="dialog-body import-backup">
         {!report && (
           <p className="muted">
-            选择旧版 CogineWork 在本机导出的 ZIP 备份。原有记录会保留，重名助手按来源区分。
+            {tr('选择旧版 CogineWork 在本机导出的 ZIP 备份。原有记录会保留，重名助手按来源区分。')}
           </p>
         )}
         <input
           hidden
           type="file"
           accept=".zip,application/zip"
-          aria-label="选择旧版备份"
+          aria-label={tr('选择旧版备份')}
           ref={input}
           onChange={(e) => {
             const f = e.target.files?.[0]
@@ -78,13 +84,13 @@ export function ImportBackup() {
         >
           {done ? <CheckCircle2 /> : <FileArchive />}
           <span className="ellipsis">
-            {file?.name ?? '选择 ZIP 备份'}
+            {file?.name ?? tr('选择 ZIP 备份')}
             <small>
               {report
                 ? report.source + ' / ' + report.space
                 : file
-                  ? sizeText(file.size) + ' · 点此更换'
-                  : '仅在本地主机处理 · 最大 512 MB'}
+                  ? tr('{0} · 点此更换', sizeText(file.size))
+                  : tr('仅在本地主机处理 · 最大 512 MB')}
             </small>
           </span>
         </button>
@@ -92,15 +98,15 @@ export function ImportBackup() {
           <>
             <dl className="import-counts">
               {[
-                ['新增助手', report.added.agents],
-                ['工作记录', report.added.tasks],
-                ['可见对话轮次', report.added.turns],
-                ['输入附件', report.attachments.inputs],
-                ['交付原件', report.attachments.outputs],
-                ['补齐附件的任务', report.attachments.repairedTasks],
-                ['助手方法', report.added.methods],
-                ['暂停的计划', report.added.pausedSchedules],
-                ['已有相同记录', report.unchanged],
+                [tr('新增助手'), report.added.agents],
+                [tr('工作记录'), report.added.tasks],
+                [tr('可见对话轮次'), report.added.turns],
+                [tr('输入附件'), report.attachments.inputs],
+                [tr('交付原件'), report.attachments.outputs],
+                [tr('补齐附件的任务'), report.attachments.repairedTasks],
+                [tr('助手方法'), report.added.methods],
+                [tr('暂停的计划'), report.added.pausedSchedules],
+                [tr('已有相同记录'), report.unchanged],
               ].map(([name, n]) => (
                 <div key={name}>
                   <dt>{name}</dt>
@@ -109,19 +115,21 @@ export function ImportBackup() {
               ))}
             </dl>
             <p className="muted">
-              旧记录可从分叉继续，计划保持暂停，原有连接不会启用。
-              {report.withMemory
-                ? '同时导入偏好和记忆。旧版 AGENTS.md 仅供在「编辑助手」里查看和摘取。'
-                : ''}
+              {tr(
+                '旧记录可从分叉继续，计划保持暂停，原有连接不会启用。{0}',
+                report.withMemory
+                  ? tr('同时导入偏好和记忆。旧版 AGENTS.md 仅供在「编辑助手」里查看和摘取。')
+                  : '',
+              )}
             </p>
             {(report.conflicts > 0 ||
               report.attachments.missing > 0 ||
               report.added.partialTasks > 0) && (
               <p className="backup-warning">
                 {[
-                  report.conflicts > 0 && report.conflicts + ' 项冲突保留现状',
-                  report.added.partialTasks > 0 && report.added.partialTasks + ' 项历史不完整',
-                  report.attachments.missing > 0 && report.attachments.missing + ' 份附件待关联',
+                  report.conflicts > 0 && tr('{0} 项冲突保留现状', report.conflicts),
+                  report.added.partialTasks > 0 && tr('{0} 项历史不完整', report.added.partialTasks),
+                  report.attachments.missing > 0 && tr('{0} 份附件待关联', report.attachments.missing),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -129,24 +137,26 @@ export function ImportBackup() {
             )}
             {!!report.noticeCount && (
               <details className="import-review">
-                <summary>查看 {report.noticeCount} 条提示</summary>
+                <summary>{tr('查看 {0} 条提示', report.noticeCount)}</summary>
                 {report.notices.map((note, i) => (
                   <p key={i}>
                     <b>{note.record}</b>　{note.reason}
                   </p>
                 ))}
                 {report.noticeCount > report.notices.length && (
-                  <small>这里显示前 {report.notices.length} 条，CLI 预览可查看完整清单。</small>
+                  <small>
+                    {tr('这里显示前 {0} 条，CLI 预览可查看完整清单。', report.notices.length)}
+                  </small>
                 )}
               </details>
             )}
-            {!canImport && !done && <p>没有要新增或补齐的记录。</p>}
+            {!canImport && !done && <p>{tr('没有要新增或补齐的记录。')}</p>}
           </>
         ) : (
           <>
             <div className="fields">
               <label className="field">
-                来源名称
+                {tr('来源名称')}
                 <input
                   disabled={busy}
                   required
@@ -156,7 +166,7 @@ export function ImportBackup() {
                 />
               </label>
               <label className="field">
-                原工作空间
+                {tr('原工作空间')}
                 <input
                   disabled={busy}
                   required
@@ -166,7 +176,9 @@ export function ImportBackup() {
                 />
               </label>
             </div>
-            <small className="muted">同一来源更新备份时，保留这两个名称。不同电脑请分别命名。</small>
+            <small className="muted">
+              {tr('同一来源更新备份时，保留这两个名称。不同电脑请分别命名。')}
+            </small>
             <label className="toggle">
               <input
                 type="checkbox"
@@ -174,10 +186,12 @@ export function ImportBackup() {
                 checked={withMemory}
                 onChange={(e) => include(e.target.checked)}
               />
-              同时导入助手的个人偏好和记忆
+              {tr('同时导入助手的个人偏好和记忆')}
             </label>
             {withMemory && (
-              <small className="muted">同时保留旧版工作规则，可在编辑助手时选用需要的段落。</small>
+              <small className="muted">
+                {tr('同时保留旧版工作规则，可在编辑助手时选用需要的段落。')}
+              </small>
             )}
           </>
         )}
@@ -190,11 +204,11 @@ export function ImportBackup() {
           {done ? (
             <>
               <button className="quiet" onClick={close}>
-                完成
+                {tr('完成')}
               </button>
               {report?.firstAgent && (
                 <button className="primary" onClick={() => nav(report.firstTask, report.firstAgent)}>
-                  {report.firstTask ? '打开工作记录' : '使用导入的助手'}
+                  {report.firstTask ? tr('打开工作记录') : tr('使用导入的助手')}
                   <ArrowRight />
                 </button>
               )}
@@ -206,7 +220,7 @@ export function ImportBackup() {
                 disabled={busy}
                 onClick={() => (report ? edit() : modal('settings'))}
               >
-                {report ? '重新选择' : '返回'}
+                {report ? tr('重新选择') : tr('返回')}
               </button>
               <button
                 className="primary"
@@ -214,7 +228,13 @@ export function ImportBackup() {
                 onClick={() => void read()}
               >
                 {busy ? <Spinner /> : <ArchiveRestore />}
-                {report ? (busy ? '正在导入…' : '确认导入') : busy ? '正在核对…' : '预览备份'}
+                {report
+                  ? busy
+                    ? tr('正在导入…')
+                    : tr('确认导入')
+                  : busy
+                    ? tr('正在核对…')
+                    : tr('预览备份')}
               </button>
             </>
           )}

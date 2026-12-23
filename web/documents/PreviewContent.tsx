@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import { RichText } from '../Deferred.tsx'
 import { useEffect, useRef } from 'react'
 import { Maximize2 } from 'lucide-react'
@@ -33,7 +34,7 @@ export function PreviewContent({
   }, [hit, data])
   const md = /\.md$/i.test(file.name)
   if (data.kind === 'table') {
-    const summary = analysis && data.sheet === '汇总'
+    const summary = analysis && (data.sheet === '汇总' || data.sheet === 'Summary')
     const cols = summary ? Math.max(1, ...data.rows.map((r) => r.length)) : 1
     const clipped = new Set(data.clipped)
     const excel = !!report
@@ -64,10 +65,12 @@ export function PreviewContent({
                   excel
                     ? i + data.offset === 3
                       ? 'head'
-                      : row[0] === '总计' && row.length === 6 && !row[2]
+                      : (row[0] === '总计' || row[0] === 'Total') && row.length === 6 && !row[2]
                         ? 'total'
                         : ''
-                    : summary && row[0] === '全部记录' && data.rows[i + 1]?.length === 0
+                    : summary &&
+                        (row[0] === '全部记录' || row[0] === 'All records') &&
+                        data.rows[i + 1]?.length === 0
                       ? 'total'
                       : i === 0 && !data.offset
                         ? 'head'
@@ -94,7 +97,7 @@ export function PreviewContent({
                             ? Math.max(1, data.rows[3]?.length ?? 1)
                             : 1
                       }
-                      onClick={() => anchor('第 ' + (i + data.offset + 1) + ' 行 · ' + v.slice(0, 80))}
+                      onClick={() => anchor(tr('第 {0} 行 · {1}', i + data.offset + 1, v.slice(0, 80)))}
                     >
                       {adjust &&
                       row.length === 6 &&
@@ -103,13 +106,12 @@ export function PreviewContent({
                       (col === 3 || col === 4) ? (
                         <button
                           className="money-edit"
-                          aria-label={
-                            '修改 ' +
-                            row[0] +
-                            ' ' +
-                            (col === 3 ? '原金额 D' : '退款 E') +
-                            (i + data.offset + 1)
-                          }
+                          aria-label={tr(
+                            '修改 {0} {1}{2}',
+                            row[0],
+                            col === 3 ? tr('原金额 D') : tr('退款 E'),
+                            i + data.offset + 1,
+                          )}
                           onClick={(e) => {
                             e.stopPropagation()
                             adjust({ row, column: col, line: i + data.offset + 1 })
@@ -120,7 +122,7 @@ export function PreviewContent({
                       ) : clipped.has(cell) || v.length > 24 || v.includes('\n') ? (
                         <button
                           className="cell-more"
-                          aria-label={'查看完整单元格 ' + cell}
+                          aria-label={tr('查看完整单元格 {0}', cell)}
                           onClick={(e) => {
                             e.stopPropagation()
                             inspect(cell, current ? hit : undefined)
@@ -155,10 +157,12 @@ export function PreviewContent({
   if (/\.html?$/i.test(file.name))
     return (
       <>
-        <small>静态预览 · 不运行脚本{data.count > data.text.length ? ' · 仅部分内容' : ''}</small>
+        <small>
+          {tr('静态预览 · 不运行脚本{0}', data.count > data.text.length ? tr(' · 仅部分内容') : '')}
+        </small>
         <iframe
           className="html-view"
-          title="静态 HTML 预览"
+          title={tr('静态 HTML 预览')}
           sandbox=""
           srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${data.text}`}
         />

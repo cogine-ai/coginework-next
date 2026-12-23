@@ -1,3 +1,4 @@
+import { tr } from './messages.ts'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { windowResult, type WindowRequest, type WindowResult } from '../protocol/window.ts'
@@ -135,7 +136,7 @@ while(true){
 `
 
 export async function openMacWindow(fixturePid?: number) {
-  if (process.platform !== 'darwin') throw Error('当前系统不提供 macOS 辅助功能。')
+  if (process.platform !== 'darwin') throw Error(tr('当前系统不提供 macOS 辅助功能。'))
   const child = spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', bridge], {
     stdio: ['pipe', 'pipe', 'ignore'],
   })
@@ -182,8 +183,8 @@ export async function openMacWindow(fixturePid?: number) {
   if (!picked?.label) {
     close()
     if (picked?.error === 'permission')
-      throw Error('请先在系统设置的「隐私与安全性 → 辅助功能」中允许本应用，再连接窗口。')
-    throw Error('未选到可操作的窗口。请切换到目标应用的普通窗口再试。')
+      throw Error(tr('请先在系统设置的「隐私与安全性 → 辅助功能」中允许本应用，再连接窗口。'))
+    throw Error(tr('未选到可操作的窗口。请切换到目标应用的普通窗口再试。'))
   }
   return {
     label: picked.label,

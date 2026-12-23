@@ -1,3 +1,4 @@
+import type { Language, Translations } from './language.ts'
 import type { ActionOf, Address } from './commands.ts'
 
 export type ModelInfo = { id: string; name: string; provider: string; vision: boolean; local: boolean }
@@ -161,6 +162,7 @@ export type Remaining = {
   kind:
     'goal' | 'search' | 'action' | 'check' | 'edit' | 'delegation' | 'followup' | 'program' | 'output'
   detail: string
+  translations?: Translations<{ detail: string }>
   reference?: string
   turnId?: string
 }
@@ -195,7 +197,13 @@ export type Task = {
   origin: string
   active?: string
   completionCursor?: number
-  followUpNotice?: { version: string; title: string; detail: string; cursor: number }
+  followUpNotice?: {
+    version: string
+    title: string
+    detail: string
+    parts?: { target: string; message: string }
+    cursor: number
+  }
   status:
     | 'idle'
     | 'running'
@@ -281,11 +289,15 @@ export type Request = {
     sourceIds: string[]
     after?: string
     parametersAt: number
+    translations?: Translations<{ lines?: string[]; after?: string }>
   }
   id: string
   kind: 'question' | 'permission' | 'reconcile'
   title: string
   detail: string
+  /** Optional presentation of host-authored prompts. Responses always use the
+   * canonical options, even if another device shows a different language. */
+  translations?: Translations<{ title: string; detail?: string }>
   options: string[]
   fields?: QuestionField[]
   revision: number
@@ -587,6 +599,8 @@ export type Turn = {
   assistants?: { id: string; name: string; revision: number; created: boolean }[]
   required?: import('./delivery.ts').Target
   analysis?: import('./analysis.ts').Analysis
+  /** Language of this generated workbook, independent of the reader’s current UI. */
+  outputLanguage?: Language
   // A specialized filename sent to the text writer is evidence of an
   // attempted file, distinct from the user's explicit requirement.
   rejectedFormat?: 'workbook' | 'pdf'
@@ -643,6 +657,8 @@ export type Turn = {
   inlineText?: string[]
   sources?: Observation[]
   error?: string
+  /** Presentation added when reading a task. Never written to history. */
+  translations?: Translations<{ error: string }>
   requests: Request[]
   // Keep the latest entry readable by clients on protocol 1.
   correction?: Correction

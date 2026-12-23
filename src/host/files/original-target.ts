@@ -2,6 +2,8 @@ import { isUtf8 } from 'node:buffer'
 import {
   originalCandidate,
   originalLimit,
+  encodingProblem,
+  newlineProblem,
   originalProblem,
   sizeProblem,
   textDocument as supportedOriginal,
@@ -173,10 +175,10 @@ export function writeProblem(db: Store, file: Resource) {
   const issue = originalProblem(file)
   if (issue) return issue
   const bytes = readResource(db, file)
-  if (!isUtf8(bytes) || bytes.includes(0)) return '原件需要 UTF-8 文本才能写回。'
+  if (!isUtf8(bytes) || bytes.includes(0)) return encodingProblem
   const text = bytes.toString('utf8')
   if (/\r(?!\n)/.test(text) || (text.includes('\r\n') && /(?:^|[^\r])\n/.test(text)))
-    return '原件含混合换行，不能可靠写回。'
+    return newlineProblem
 }
 function locate(db: Store, roots: string[], path: string) {
   const matches: { rootId: string; source?: Resource; unavailable?: string }[] = []
@@ -537,6 +539,7 @@ export function syncOriginals(db: Store, turn: Turn, newDraft = false) {
         turnId: turn.id,
         sourceId: file?.id ?? id,
         detail: remaining?.detail,
+        translations: remaining?.translations,
         receipt: originalReceipt(turn.id, target),
       },
       turn.taskId,
@@ -557,6 +560,7 @@ export function includeOriginals(db: Store, turn: Turn, outcome: Outcome) {
       kind: 'edit',
       reference: row.sourceId,
       detail: row.detail,
+      translations: row.translations,
       turnId: row.turnId,
     })
     if (outcome.state === 'replied' || outcome.state === 'delivered') outcome.state = 'partial'

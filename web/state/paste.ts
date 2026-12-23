@@ -1,3 +1,4 @@
+import { tr } from '../i18n/workspace.ts'
 import type { Draft } from './drafts.ts'
 
 export type Paste = { name: string; text: string; table?: { rows: number; columns: number } }
@@ -36,7 +37,7 @@ export function stageText(draft: Draft, text: string): Draft | undefined {
   const table = cells(text)
   if (!table && (text.length <= inlineLimit || /^\/(?:表格|report)/.test(command))) return
   const names = new Set([...draft.files, ...previous].map((p) => p.name))
-  const base = table ? '粘贴的表格' : '粘贴的文本'
+  const base = table ? tr('粘贴的表格') : tr('粘贴的文本')
   const extension = table ? '.tsv' : '.txt'
   let name = base + extension
   for (let n = 2; names.has(name); n++) name = base + '-' + n + extension

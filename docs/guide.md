@@ -2,7 +2,15 @@
 
 [Home](../README.md) · [Architecture](architecture.en.md) · [简体中文](start.md)
 
-A host keeps your workspace on one computer. The desktop window, web app, command line and paired browsers talk to that host. The interface currently uses Simplified Chinese. This guide gives the labels to look for and a terminal route through the same workspace.
+A host keeps your workspace on one computer. The desktop window, web app, command line and paired browsers talk to that host. The steps below use the English interface in the current source tree.
+
+## Choose a language
+
+The desktop app follows the operating system. The web app, including a paired phone, follows the browser. Chinese locales display Simplified Chinese and all others display English. Choose **Settings → Language** (**设置 → 语言**) to switch at any time. Choose **Use system language** (**跟随系统**) to go back to automatic selection.
+
+- You can choose a language on the pairing screen. A phone and computer can show the same task in different languages. Tabs at the same web address share a preference. The Web Clipper follows Chrome’s interface language.
+- A language switch keeps your drafts and edits open. Your files, messages, assistant instructions and model replies stay as written. To request replies in English, ask in the message or edit the assistant’s instructions.
+- Both sets of local commands work in either language. Try `/report East` with [orders.en.csv](../examples/materials/orders.en.csv), or `/表格 华东` with [orders.csv](../examples/materials/orders.csv). The command determines the workbook language. Filters match the actual values in the source file.
 
 ## Your first file
 
@@ -13,16 +21,16 @@ node dist/host/main.js status
 node dist/host/main.js send "/poster Reading by the Sea" --model workbench --require design --wait
 ```
 
-Open the host address in a browser. Look under **最近任务** (Recent tasks) and open the new task. Select the file in the reply to open an editable poster. This command selects the built-in tools explicitly. It works without an account or model. Open the same task after refreshing the browser to see the saved file.
+Open the host address in a browser. Look under **Recent tasks** and open the new task. Select the file in the reply to open an editable poster. This command selects the built-in tools explicitly. It works without an account or model. Open the same task after refreshing the browser to see the saved file.
 
-To start from the UI, choose **新建任务** (New task), select **本地工具** (Local tools) in the model picker and paste the following two lines as one message.
+To start from the UI, choose **New task**, select **Local tools** in the model picker and paste the following two lines as one message.
 
 ```text
 /note Bookshop handoff
 Open the doors at 7 PM. Keep two seats near the front available.
 ```
 
-Use **发送** (Send), then open the file card. The first line names your note. The second line becomes its body.
+Use **Send**, then open the file card. The first line names your note. The second line becomes its body.
 
 ## Check the workbook
 
@@ -47,7 +55,7 @@ In the second file, one row has 54 boxes marked **确认中** (pending). A subst
 
 Choose a model that supports tool calls. The host can discover a running local Ollama service. Install your model separately. Select it in the composer before submitting a natural language task.
 
-For a compatible API, open **设置 → 模型服务** (Settings → Model services) on the host and supply its base URL, credentials and model. You can also set `CW_BASE_URL`, `CW_MODEL` and, when required, `CW_API_KEY` in the host environment before starting. `CW_MODEL` accepts a comma-separated list. Run `node dist/host/main.js status` to see the available IDs.
+For a compatible API, open **Settings → Model providers** on the host and supply its base URL, credentials and model. You can also set `CW_BASE_URL`, `CW_MODEL` and, when required, `CW_API_KEY` in the host environment before starting. `CW_MODEL` accepts a comma-separated list. Run `node dist/host/main.js status` to see the available IDs.
 
 External providers receive the material sent to them. Saved credentials are stored in plain text in `models.json` under the host data directory. Keep that directory private. Set `CW_OFFLINE=1` before launch to skip model discovery and use local tools. This setting applies to models only.
 
@@ -57,7 +65,7 @@ Open a new task, select a tool-capable model and keep the workspace open while t
 
 > Build a single self-contained HTML check-in page for a seaside bookshop. Call it “Reading by the Sea”, Saturday at 7:30 PM, with 24 seats. Draw a warm setting sun and waves against midnight blue. Show the seats as dots. Start at “0 checked in”. Add one with “Check in” and subtract one with “Undo”. Remember the count after reopening. Make it fit a phone. Before handing it over, click “Check in”, verify “1 checked in” and reopen to confirm it persists. Please use English for the page and your reply.
 
-1. Open the delivered HTML. Look for the test result above the file. A passing check means the specified action worked on a temporary copy at wide and narrow widths. The check should leave your own counter at zero. If the host was running without an open workspace, use **在副本上试用** (Test on a copy).
+1. Open the delivered HTML. Look for the test result above the file. A passing check means the specified action worked on a temporary copy at wide and narrow widths. The check should leave your own counter at zero. If the host was running without an open workspace, use **Try on a copy**.
 2. Click **Check in** nine times. Nine dots should light up. Close and reopen the file to verify the count. If an action fails, give the agent the actual observation and check its next version.
 3. [Pair another browser](#pair-a-browser) to view this task. Open the same file version. The second reader should start at zero. Check in five people, click **Undo** once, wait for **已保存个人进度** (Personal progress saved), reload and reopen the file. You should now see four people in that browser and nine in the first.
 
@@ -71,12 +79,12 @@ The file version is shared. Progress is separate for each reader. Use a single c
 
 Keep the host online. Pair only your own trusted devices. The task link opens a particular task, while the pairing grants access to the workspace.
 
-1. On the host, open **设置 → 连接设备** (Settings → Connect devices). On a trusted test network, select the correct interface and click **开启局域网连接** (Enable LAN access). Temporary LAN access uses plain HTTP. For ongoing remote use, configure HTTPS or your own [relay](relay.md).
-2. Select **仅查看** (View only) or **可控制** (Control). To open the same task automatically, choose **配对后打开当前任务**. Click **生成配对码** (Generate pairing code).
+1. On the host, open **Settings → Connect device**. On a trusted test network, select the correct interface and click **Enable local network access**. Temporary LAN access uses plain HTTP. For ongoing remote use, configure HTTPS or your own [relay](relay.md).
+2. Select **View only** or **Control**. To open the same task automatically, choose **Open current task after pairing**. Click **Create pairing code**.
 3. Scan the QR code with the other device or enter the displayed address and one-time code. Name the device and request access. Compare the six digits on both devices. Confirm the match on the host.
-4. A control device can answer questions and continue work. Some actions require separate permission or confirmation on the host. Return to **连接设备** to pause remote access or revoke a device. Revoked devices must pair again.
+4. A control device can answer questions and continue work. Some actions require separate permission or confirmation on the host. Return to **Connect device** to pause remote access or revoke a device. Revoked devices must pair again.
 
-On a narrow screen, open **展开导航** (Open navigation) to find Settings. With a stable HTTPS endpoint, supported browsers can add the workspace to the home screen. [Connection reference in Chinese](connect.md)
+On a narrow screen, open **Show navigation** to find Settings. With a stable HTTPS endpoint, supported browsers can add the workspace to the home screen. [Connection reference in Chinese](connect.md)
 
 ## Use the same host from other apps
 

@@ -2,6 +2,9 @@
 interface Window {
   cogine?: {
     platform: string
+    language?(
+      preference?: import('../src/protocol/language.ts').LanguagePreference,
+    ): Promise<import('../src/protocol/language.ts').LanguageState>
     selectWindow?(): Promise<{ id: string; label: string } | undefined>
     operateWindow?(
       id: string,

@@ -1,7 +1,6 @@
 {
   "name": "CogineWork",
   "short_name": "CogineWork",
-  "lang": "zh-CN",
   "start_url": "/receive/",
   "display": "standalone",
   "theme_color": "#f6f7f9",

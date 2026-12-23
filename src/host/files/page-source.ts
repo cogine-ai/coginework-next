@@ -192,7 +192,12 @@ export function comparePages(previous: string, current: string, stored: string[]
       a.startup.length === b.startup.length &&
       retained(a.startup, b.startup) &&
       startupRetained(a, b))
-  if (compatible) return { compatible, detail: '上版的进度字段与原有内容仍可沿用。' }
+  if (compatible)
+    return {
+      compatible,
+      detail: '上版的进度字段与原有内容仍可沿用。',
+      translations: { en: { detail: 'You can reuse the previous fields and saved progress.' } },
+    }
   if (
     missing.length === 1 &&
     added.length === 1 &&
@@ -202,6 +207,16 @@ export function comparePages(previous: string, current: string, stored: string[]
     return {
       compatible,
       rename: { from: missing[0]!, to: added[0]! },
+      translations: {
+        en: {
+          detail:
+            '“' +
+            missing[0]!.slice(0, 80) +
+            '” changed to “' +
+            added[0]!.slice(0, 80) +
+            '”. Check that the meaning and units are the same.',
+        },
+      },
       detail:
         '字段从「' +
         missing[0]!.slice(0, 80) +
@@ -210,11 +225,30 @@ export function comparePages(previous: string, current: string, stored: string[]
         '」。请确认含义和单位一致。',
     }
   if (missing.length)
-    return { compatible, detail: '新版可能不再读取原来的字段，沿用后部分记录可能不会显示。' }
+    return {
+      compatible,
+      detail: '新版可能不再读取原来的字段，沿用后部分记录可能不会显示。',
+      translations: {
+        en: {
+          detail:
+            'The new version may no longer use the old fields. Some saved entries may not appear.',
+        },
+      },
+    }
   const oldLabels = new Set(a.labels),
     newLabels = new Set(b.labels)
   const before = a.labels.find((s) => !newLabels.has(s))?.slice(0, 52)
   const after = b.labels.find((s) => !oldLabels.has(s))?.slice(0, 52)
   const difference = before && after ? '「' + before + '」变为「' + after + '」。' : ''
-  return { compatible, detail: difference + '页面的标注或读写方式有变化，请核对字段含义和单位。' }
+  return {
+    compatible,
+    detail: difference + '页面的标注或读写方式有变化，请核对字段含义和单位。',
+    translations: {
+      en: {
+        detail:
+          (before && after ? '“' + before + '” changed to “' + after + '”. ' : '') +
+          'The labels or data handling have changed. Check field meanings and units.',
+      },
+    },
+  }
 }

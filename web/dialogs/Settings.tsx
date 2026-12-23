@@ -1,3 +1,6 @@
+import { modelName, modelProvider } from '../i18n/labels.ts'
+import { LanguageSelect } from '../i18n/LanguageSelect.tsx'
+import { tr } from '../i18n/workspace.ts'
 import { useState } from 'react'
 import {
   Smartphone,
@@ -19,7 +22,7 @@ export default function Settings() {
   const [theme, change] = useState(localStorage.getItem('cw.theme') ?? 'auto')
   const [error, warn] = useState('')
   return (
-    <Page title="设置">
+    <Page title={tr('设置')}>
       {window.cogine && (
         <label className="toggle">
           <input
@@ -27,11 +30,12 @@ export default function Settings() {
             defaultChecked={localStorage.getItem('cw.notifications') === '1'}
             onChange={(e) => localStorage.setItem('cw.notifications', e.target.checked ? '1' : '0')}
           />
-          在后台时通知我工作结果和待答问题
+          {tr('在后台时通知我工作结果和待答问题')}
         </label>
       )}
+      <LanguageSelect />
       <label className="field">
-        外观
+        {tr('外观')}
         <select
           value={theme}
           onChange={(e) => {
@@ -41,9 +45,9 @@ export default function Settings() {
             change(value)
           }}
         >
-          <option value="auto">跟随系统</option>
-          <option value="light">浅色</option>
-          <option value="dark">深色</option>
+          <option value="auto">{tr('跟随系统')}</option>
+          <option value="light">{tr('浅色')}</option>
+          <option value="dark">{tr('深色')}</option>
         </select>
       </label>
       <div className="directory-row">
@@ -51,7 +55,9 @@ export default function Settings() {
           <Monitor />
           <span>
             {home.name}
-            <small>{owner ? '本地主机' : home.access === 'view' ? '远程查看' : '远程控制'}</small>
+            <small>
+              {owner ? tr('本地主机') : home.access === 'view' ? tr('远程查看') : tr('远程控制')}
+            </small>
           </span>
         </div>
         {window.cogine && (
@@ -59,15 +65,13 @@ export default function Settings() {
             className="secondary"
             onClick={() => window.cogine!.openWeb().catch((e) => warn(message(e)))}
           >
-            在网页打开
+            {tr('在网页打开')}
           </button>
         )}
       </div>
       {!owner && home.device && (
         <details className="device-identity">
-          <summary>
-            本设备 · {home.device.label} · {deviceCode(home.device.id)}
-          </summary>
+          <summary>{tr('本设备 · {0} · {1}', home.device.label, deviceCode(home.device.id))}</summary>
           <code>{home.device.id}</code>
         </details>
       )}
@@ -76,48 +80,53 @@ export default function Settings() {
           <button className="pick-row" onClick={() => modal('connect')}>
             <Smartphone />
             <span>
-              连接设备<small>{home.remote ?? '尚未设置远程入口'}</small>
+              {tr('连接设备')}
+              <small>{home.remote ?? tr('尚未设置远程入口')}</small>
             </span>
             <ChevronRight />
           </button>
           <button className="pick-row" onClick={() => modal('import')}>
             <ArchiveRestore />
             <span>
-              导入旧版工作<small>预览 CogineWork 备份中的助手、对话和原件</small>
+              {tr('导入旧版工作')}
+              <small>{tr('预览 CogineWork 备份中的助手、对话和原件')}</small>
             </span>
             <ChevronRight />
           </button>
           <button className="pick-row" onClick={() => modal('models')}>
             <Cpu />
             <span>
-              模型服务<small>连接模型，设置新任务默认值</small>
+              {tr('模型服务')}
+              <small>{tr('连接模型，设置新任务默认值')}</small>
             </span>
             <ChevronRight />
           </button>
           <button className="pick-row" onClick={() => modal('usage')}>
             <ChartNoAxesCombined />
             <span>
-              模型用量<small>查看消耗、重试与最近执行</small>
+              {tr('模型用量')}
+              <small>{tr('查看消耗、重试与最近执行')}</small>
             </span>
             <ChevronRight />
           </button>
           <button className="pick-row" onClick={() => modal('extensions')}>
             <Waypoints />
             <span>
-              扩展与工具<small>技能、MCP 和内置工具</small>
+              {tr('扩展与工具')}
+              <small>{tr('技能、MCP 和内置工具')}</small>
             </span>
             <ChevronRight />
           </button>
         </>
       )}
-      <h3>可用模型</h3>
+      <h3>{tr('可用模型')}</h3>
       {home.models.map((m) => (
         <div className="line" key={m.id}>
-          <span className="wrap">{m.name}</span>
-          {m.vision && <span className="pill">视觉</span>}
+          <span className="wrap">{modelName(m)}</span>
+          {m.vision && <span className="pill">{tr('视觉')}</span>}
           <span className="push" />
-          <span className="muted">{m.provider}</span>
-          {m.id === home.preferred && <CheckCircle2 className="ok" aria-label="主机默认" />}
+          <span className="muted">{modelProvider(m)}</span>
+          {m.id === home.preferred && <CheckCircle2 className="ok" aria-label={tr('主机默认')} />}
         </div>
       ))}
       <div className="chips">
@@ -125,10 +134,10 @@ export default function Settings() {
           Apache-2.0
         </a>
         <a className="muted" href="/NOTICE.txt" download="NOTICE.txt">
-          项目声明
+          {tr('项目声明')}
         </a>
         <a className="muted" href="/third-party.txt" download="CogineWork-Web-Notices.txt">
-          下载 Web 组件与字体许可说明
+          {tr('下载 Web 组件与字体许可说明')}
         </a>
       </div>
       {error && <p className="error">{error}</p>}

@@ -501,10 +501,8 @@ export function extensions(work: Work, native: Awaited<ReturnType<typeof plugins
       }),
     )
   }
-  function describeWrite(
-    parameters: string,
-    { lines, expected, targets = [], checkedSources }: ReturnType<typeof checkWrite>,
-  ) {
+  function describeWrite(parameters: string, checked: ReturnType<typeof checkWrite>) {
+    const { lines, expected, targets = [], checkedSources } = checked
     const heading = expected?.identity
       ? '根据本轮查询匹配到对象和版本，请确认字段变化。'
       : lines.length
@@ -522,9 +520,26 @@ export function extensions(work: Work, native: Awaited<ReturnType<typeof plugins
       '将提交以下参数',
       '',
     ].join('\n')
-    const verification = checkedSources
-      ? { lines, targets, sourceIds: checkedSources, after, parametersAt: preamble.length }
-      : undefined
+    // The translated view never changes the canonical approval or duplicates
+    // the parameter payload. An unchecked write displays an explicit notice.
+    const verification = {
+      lines,
+      targets,
+      sourceIds: checkedSources ?? [],
+      after,
+      parametersAt: preamble.length,
+      translations: {
+        en: {
+          lines: 'englishLines' in checked ? checked.englishLines : undefined,
+          after: expected
+            ? 'Verify after submission: ' +
+              expected.fields.map((f) => f.label).join(', ') +
+              ' · ' +
+              expected.tool
+            : undefined,
+        },
+      },
+    }
     return { detail: preamble + parameters, verification }
   }
   function focusedConnector(job: Job) {
@@ -586,6 +601,7 @@ export function extensions(work: Work, native: Awaited<ReturnType<typeof plugins
           ? { kind: 'connector', server: c.id, tool: String(tool), version }
           : undefined,
         title: `允许调用 ${server} / ${tool}？`,
+        translations: { en: { title: `Allow ${server} / ${tool} to run?` } },
         ...describeWrite(String(parameters), verified),
         options: ['允许一次', '拒绝'],
       }

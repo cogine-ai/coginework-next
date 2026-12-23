@@ -88,7 +88,7 @@ async function run(job: DocumentJob): Promise<DocumentReply> {
         422,
       )
     const { analyze } = await import('./analysis.ts')
-    return analyze(selected.rows, { ...job.spec, sheet: selected.sheet }, job.source)
+    return analyze(selected.rows, { ...job.spec, sheet: selected.sheet }, job.source, job.language)
   }
   if (job.kind === 'report') {
     const tab =
@@ -96,7 +96,7 @@ async function run(job: DocumentJob): Promise<DocumentReply> {
         ? workbookData(job.bytes, job.sheet)
         : { rows: parseTable(job.name, job.bytes, job.sheet) }
     const data = summarize(tab.rows, job.region, job.columns)
-    const file = workbook(data, job.source + (tab.sheet ? ' · ' + tab.sheet : ''))
+    const file = workbook(data, job.source + (tab.sheet ? ' · ' + tab.sheet : ''), job.language)
     return { kind: 'report', file, summary: data.summary, groups: data.groups }
   }
   if (['.csv', '.tsv', '.xlsx'].includes(ext)) {

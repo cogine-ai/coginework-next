@@ -17,6 +17,12 @@ export function browserArchive(): Plugin {
       }
       for (const name of ['manifest.json', 'popup.html', 'popup.css'])
         files[name] = read('browser/' + name)
+      for (const locale of ['en', 'zh_CN', 'zh_TW']) {
+        const source = locale === 'zh_TW' ? 'zh_CN' : locale
+        files['_locales/' + locale + '/messages.json'] = read(
+          'browser/_locales/' + source + '/messages.json',
+        )
+      }
       for (const name of ['LICENSE', 'NOTICE']) files[name] = read(name)
       files['icon.png'] = read('web/public/icon-192.png')
       for (const name of ['extract', 'operate', 'popup', 'worker']) {

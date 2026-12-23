@@ -1,3 +1,6 @@
+import { assistantName } from '../i18n/labels.ts'
+import { tr } from '../i18n/devices.ts'
+import { type CommonMessage } from '../i18n/common.ts'
 import { useEffect, useState } from 'react'
 import { FilePlus, Share2 } from 'lucide-react'
 import { useDesk } from '../context.ts'
@@ -7,7 +10,7 @@ import { scope } from '../state/drafts.ts'
 import { pendingShares, takeShare, type Shared } from './inbox.ts'
 import type { Resource } from '../../src/protocol/views.ts'
 
-const failures: Record<string, string> = {
+const failures: Record<string, CommonMessage> = {
   incomplete: '文件内容不完整，本次分享未加入草稿。请回到原应用重新分享或从工作台选择文件。',
   empty: '没有可接收的内容。请先选择文字、网页或文件。',
   large: '每次最多分享 12 个文件、共 30 MB，文字限 6 万字。',
@@ -70,26 +73,27 @@ export function Incoming({ append }: { append: (item: Shared, resources: Resourc
       const refs: Resource[] = []
       if (add) {
         const available = await pendingShares(key)
-        if (!available.some((s) => s.id === selected.id)) throw Error('这份分享已处理或过期。')
+        if (!available.some((s) => s.id === selected.id)) throw Error(tr('这份分享已处理或过期。'))
         for (const file of selected.files) {
           refs.push(await client.upload(file.name, new Uint8Array(file.data)))
         }
       }
-      await takeShare(
+      const taken = await takeShare(
         key,
         selected.id,
         add
           ? (s) => {
               const now = session.get()
               if (scope(now.home) !== key || now.selected !== item?.task.id || now.agentId !== agent.id)
-                throw Error('工作台已切换，请重新选择任务。')
+                throw Error(tr('工作台已切换，请重新选择任务。'))
               append(s, refs)
             }
           : undefined,
       )
+      if (!taken) throw Error(tr('这份分享已处理、过期或不属于当前工作台。'))
       set(shares.filter((s) => s.id !== selected.id))
       hide()
-      if (add) toast('已加入草稿，确认后再发送')
+      if (add) toast(tr('已加入草稿，确认后再发送'))
     } catch (e) {
       warn(message(e))
     } finally {
@@ -100,12 +104,12 @@ export function Incoming({ append }: { append: (item: Shared, resources: Resourc
     return shares.length ? (
       <button className="quiet pending-share" onClick={() => choose(shares[0]!.id)}>
         <Share2 />
-        {shares.length} 份分享待接收
+        {tr('{0} 份分享待接收', shares.length)}
       </button>
     ) : null
   return (
     <Dialog
-      title="接收分享"
+      title={tr('接收分享')}
       close={() => {
         if (!busy) hide()
       }}
@@ -117,16 +121,16 @@ export function Incoming({ append }: { append: (item: Shared, resources: Resourc
           <>
             <p>
               {Object.hasOwn(failures, active)
-                ? failures[active]
-                : '这份分享已处理、过期或不属于当前工作台。'}
+                ? tr(failures[active]!)
+                : tr('这份分享已处理、过期或不属于当前工作台。')}
             </p>
             <button className="secondary" onClick={hide}>
-              知道了
+              {tr('知道了')}
             </button>
           </>
         ) : (
           <>
-            <small>暂存在此设备上，48 小时内可接收。</small>
+            <small>{tr('暂存在此设备上，48 小时内可接收。')}</small>
             {selected.text && <p className="plain">{selected.text}</p>}
             {selected.files.map((file, i) => (
               <div className="line" key={i}>
@@ -136,13 +140,13 @@ export function Incoming({ append }: { append: (item: Shared, resources: Resourc
               </div>
             ))}
             <label className="field">
-              添加到
+              {tr('添加到')}
               <select
                 disabled={busy}
                 value={item?.task.id ?? ''}
                 onChange={(e) => move(e.target.value)}
               >
-                <option value="">新任务 · {agent.name}</option>
+                <option value="">{tr('新任务 · {0}', assistantName(agent))}</option>
                 {[
                   ...new Map(
                     [...(item ? [item.task] : []), ...home.tasks].map((t) => [t.id, t]),
@@ -156,7 +160,9 @@ export function Incoming({ append }: { append: (item: Shared, resources: Resourc
                   ))}
               </select>
             </label>
-            <small>只追加到所选草稿。确认后，附件会上传到「{home.name}」，不会自动发送给助手。</small>
+            <small>
+              {tr('只追加到所选草稿。确认后，附件会上传到「{0}」，不会自动发送给助手。', home.name)}
+            </small>
             {error && (
               <p className="error" role="alert">
                 {error}
@@ -164,14 +170,15 @@ export function Incoming({ append }: { append: (item: Shared, resources: Resourc
             )}
             <div className="line">
               <button className="quiet danger" disabled={busy} onClick={() => void finish(false)}>
-                丢弃
+                {tr('丢弃')}
               </button>
               <span className="push" />
               <button className="secondary" disabled={busy} onClick={hide}>
-                稍后
+                {tr('稍后')}
               </button>
               <button className="primary" disabled={busy} onClick={() => void finish(true)}>
-                {busy && <Spinner />}加入草稿
+                {busy && <Spinner />}
+                {tr('加入草稿')}
               </button>
             </div>
           </>

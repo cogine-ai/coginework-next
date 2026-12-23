@@ -1,3 +1,4 @@
+import type { Language } from '../../protocol/language.ts'
 import type { Store } from '../store.ts'
 import type { Resource } from '../../protocol/views.ts'
 import type { TablePreview, MatchPage, Worksheet, Reading } from '../../protocol/material.ts'
@@ -8,20 +9,62 @@ import { isUtf8 } from 'node:buffer'
 import { textDocument, originalLimit } from '../../protocol/text-file.ts'
 import { check } from '../errors.ts'
 
-function tabName(tab: Worksheet) {
+function tabName(tab: Worksheet, language?: Language) {
   if (!tab.sheet) return ''
+  if (language === 'en') {
+    const options = tab.sheets?.slice(0, 18) ?? []
+    return (
+      ' · Sheet ' +
+      tab.sheet +
+      (options.length > 1
+        ? ' (available: ' + options.join(', ') + ((tab.sheets?.length ?? 0) > 18 ? ', …' : '') + ')'
+        : '')
+    )
+  }
   const names = tab.sheets?.slice(0, 18).join('、') ?? ''
   return ` · 工作表 ${tab.sheet}${(tab.sheets?.length ?? 0) > 1 ? '（可选 ' + names + ((tab.sheets?.length ?? 0) > 18 ? ' 等' : '') + '）' : ''}`
 }
-function matches(result: MatchPage, human: boolean) {
+function matches(result: MatchPage, human?: Language) {
   const { count, offset, hits, notice, capped } = result
   const lines = hits.map((h, i) => {
+    if (human === 'en') {
+      const location = h.cell
+        ? h.cell + ', cell offset '
+        : (h.page ? 'page ' + h.page + ', ' : '') + 'character offset '
+      return (
+        i +
+        offset +
+        1 +
+        '. ' +
+        location +
+        h.offset +
+        '  ' +
+        h.before +
+        h.match +
+        h.after +
+        (h.neighbors ? '\nIn the same row: ' + h.neighbors : '')
+      )
+    }
     const at = h.cell
       ? h.cell + '，格内偏移 ' + h.offset
       : (h.page ? '第 ' + h.page + ' 页，' : '') + '字符偏移 ' + h.offset
     return `${i + offset + 1}. ${at}　${h.before}${h.match}${h.after}${h.neighbors ? '\n同一行　' + h.neighbors : ''}`
   })
   const next = offset + hits.length
+  if (human === 'en') {
+    if (next < count) lines.push('Open the original to see more matches.')
+    if (capped) lines.push('Too many results. Narrow your search.')
+    if (notice) lines.push('Only checked text is included. Read other cells by address.')
+    return (
+      tabName(result, human) +
+      ' · ' +
+      (capped ? 'Over ' : '') +
+      count +
+      (count === 1 ? ' match' : ' matches') +
+      '\n' +
+      lines.join('\n')
+    )
+  }
   if (next < count)
     lines.push(
       human ? '还有匹配，打开原件查找以查看其余结果。' : '保持 query 不变，下一组 offset=' + next,
@@ -31,7 +74,7 @@ function matches(result: MatchPage, human: boolean) {
   if (notice) lines.push(notice)
   return tabName(result) + '，' + (capped ? '超过' : '共 ') + count + ' 处匹配\n' + lines.join('\n')
 }
-function table(content: TablePreview, short: boolean, human: boolean) {
+function table(content: TablePreview, short: boolean, human?: Language) {
   const { offset, rows, count, clipped } = content
   const budget = short ? 1200 : 14000
   const lines: string[] = []
@@ -54,19 +97,35 @@ function table(content: TablePreview, short: boolean, human: boolean) {
   if (partial || clipped?.length) {
     const cells = clipped?.slice(0, 6).join('、') || ''
     lines.push(
-      human
-        ? '部分内容较长，请打开原件查看完整单元格。'
-        : '部分内容省略' +
+      human === 'en'
+        ? 'Some cells are truncated. Open the original for their full contents.'
+        : human
+          ? '部分内容较长，请打开原件查看完整单元格。'
+          : '部分内容省略' +
             (cells ? '（含 ' + cells + '）' : '') +
             '，可用 cell 按 A1 地址读完整值，或用 query 查找。',
     )
   }
   if (next < count)
     lines.push(
-      human ? '还有其他行，请打开原件查看。' : '下一行 offset=' + next + '，也可用 query 直接查找。',
+      human === 'en'
+        ? 'Open the original to see more rows.'
+        : human
+          ? '还有其他行，请打开原件查看。'
+          : '下一行 offset=' + next + '，也可用 query 直接查找。',
     )
   return {
-    text: `${tabName(content)}，共 ${count} 行，起始偏移 ${offset}\n${lines.join('\n')}`,
+    text:
+      human === 'en'
+        ? tabName(content, human) +
+          ' · ' +
+          count +
+          (count === 1 ? ' row' : ' rows') +
+          ' · Offset ' +
+          offset +
+          '\n' +
+          lines.join('\n')
+        : `${tabName(content)}，共 ${count} 行，起始偏移 ${offset}\n${lines.join('\n')}`,
     range: {
       unit: 'row' as const,
       end: next,
@@ -83,13 +142,14 @@ export type ReadOptions = {
   cell?: string
   short?: boolean
   needle?: string
-  human?: boolean
+  /** Set only for local /read or /阅读 commands. Model tool results are unchanged. */
+  human?: Language
   raw?: boolean
 }
 export async function readExcerpt(
   { db }: { db: Store },
   ref: Resource,
-  { offset = 0, sheet, query, cell, short = false, human = false, needle, raw }: ReadOptions = {},
+  { offset = 0, sheet, query, cell, short = false, human, needle, raw }: ReadOptions = {},
 ): Promise<{
   text: string
   reading?: Reading
@@ -182,22 +242,39 @@ export async function readExcerpt(
   }
   const label =
     content.kind === 'cell'
-      ? tabName(content) + ' · ' + content.cell
+      ? tabName(content, human) + ' · ' + content.cell
       : content.confidence !== undefined
-        ? ' · 本机识别文字，重要数字请对照原图'
+        ? human === 'en'
+          ? ' · Local OCR. Check important numbers against the image.'
+          : ' · 本机识别文字，重要数字请对照原图'
         : ''
   const next = content.offset + content.text.length
   const notice = content.kind === 'text' && content.notice ? '\n' + content.notice : ''
   const continuation =
     next < content.count
-      ? human
-        ? '\n还有内容，请打开原件查看。'
-        : '\n' +
-          (content.kind === 'cell' ? '保持 cell 不变，' : '也可用 query 直接查找，') +
-          '续读 offset=' +
-          next
+      ? human === 'en'
+        ? '\nOpen the original to read more.'
+        : human
+          ? '\n还有内容，请打开原件查看。'
+          : '\n' +
+            (content.kind === 'cell' ? '保持 cell 不变，' : '也可用 query 直接查找，') +
+            '续读 offset=' +
+            next
       : ''
-  const text = `${source}${label}，共 ${content.count} 个字符，起始偏移 ${content.offset}\n${content.text}${continuation}${notice}`
+  const text =
+    human === 'en'
+      ? source +
+        label +
+        ' · ' +
+        content.count +
+        (content.count === 1 ? ' character' : ' characters') +
+        ' · Offset ' +
+        content.offset +
+        '\n\n' +
+        content.text +
+        continuation +
+        notice
+      : `${source}${label}，共 ${content.count} 个字符，起始偏移 ${content.offset}\n${content.text}${continuation}${notice}`
   if (content.kind === 'cell')
     return {
       text,

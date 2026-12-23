@@ -1,5 +1,6 @@
 import { parseMultipartRequest } from '@mjackson/multipart-parser'
-import { type Shared, acceptShare } from './inbox.ts'
+import { type Shared, acceptShare, inboxLanguage } from './inbox.ts'
+import { languageFor, languagePreference } from '../../src/protocol/language.ts'
 
 // Only navigations are handled. API, workspace contents, models and sessions
 // always go to the network. No offline copy of the workspace is kept.
@@ -15,9 +16,22 @@ type Worker = {
   clients: { claim: () => Promise<void> }
 }
 const worker = globalThis as unknown as Worker
-function offline(incoming: boolean) {
+async function offline(incoming: boolean) {
+  const saved = await inboxLanguage().catch(() => undefined)
+  const language = languageFor(languagePreference(saved), navigator.language)
+  const zh = language === 'zh-CN'
+  const title = zh ? '等待连接' : 'Waiting for connection'
+  const heading = zh ? '暂时连接不到工作台' : 'Can’t reach the workspace'
+  const detail = incoming
+    ? zh
+      ? '请联网后继续查看这份分享。尚未发送给助手。'
+      : 'Reconnect to review what you shared. Nothing has been sent to the assistant.'
+    : zh
+      ? '请确认这台设备能连接工作主机，再重试。'
+      : 'Check this device’s connection to the host and try again.'
+  const retry = zh ? '重新连接' : 'Reconnect'
   return new Response(
-    `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CogineWork · 等待连接</title><style>body{margin:16vh auto;padding:0 8vw;max-width:430px;font:16px/1.6 system-ui;color:#20242c}h1{font-size:24px}p{color:#606878;margin-bottom:28px}a{background:#20242c;color:white;text-decoration:none;padding:11px 20px;border-radius:12px}</style><main><b>CogineWork</b><h1>暂时连接不到工作台</h1><p>${incoming ? '请联网后继续查看这份分享。尚未发送给助手。' : '请确认这台设备能连接工作主机，再重试。'}</p><a href="">重新连接</a></main></html>`,
+    `<!doctype html><html lang="${language}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CogineWork · ${title}</title><style>body{margin:16vh auto;padding:0 8vw;max-width:430px;font:16px/1.6 system-ui;color:#20242c}h1{font-size:24px}p{color:#606878;margin-bottom:28px}a{background:#20242c;color:white;text-decoration:none;padding:11px 20px;border-radius:12px}</style><main><b>CogineWork</b><h1>${heading}</h1><p>${detail}</p><a href="">${retry}</a></main></html>`,
     {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',

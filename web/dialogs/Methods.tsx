@@ -1,11 +1,14 @@
+import { describe, comparisonLabel } from '../i18n/tables.ts'
+import { assistantName, commandName, methodTemplate } from '../i18n/labels.ts'
+import { tr } from '../i18n/methods.ts'
 import { ReceiveGuide, ShareGuide } from './MethodGuide.tsx'
 import { TryMethod } from './TryMethod.tsx'
 import { useState, useEffect } from 'react'
 import { Changes } from './MethodChanges.tsx'
-import { describe, recipeFrom, relation } from '../../src/protocol/analysis.ts'
+import { recipeFrom } from '../../src/protocol/analysis.ts'
 import { editionOf } from '../../src/protocol/delivery.ts'
 import { FileClock, Plus, BookOpen } from 'lucide-react'
-import { shortcutOf, shortcuts, templates, type Shortcut } from '../../src/protocol/shortcuts.ts'
+import { shortcutOf, shortcuts, type Shortcut } from '../../src/protocol/shortcuts.ts'
 import type { Method } from '../../src/protocol/views.ts'
 import { shortTime, IconButton } from '../ui.tsx'
 import { useDesk } from '../context.ts'
@@ -44,12 +47,13 @@ export default function Methods({ source }: { source: boolean }) {
         : undefined
   const example = report
     ? {
-        name: '分组统计',
-        instructions:
+        name: tr('分组统计'),
+        instructions: tr(
           '先核对新表的表头和数值，按约定口径计算，交付含公式和明细的 Excel。说明纳入条数和总计。',
+        ),
       }
     : detected
-      ? templates[detected]
+      ? methodTemplate(detected)
       : undefined
   const [shortcut, bind] = useState<Shortcut | undefined>(detected)
   const [edit, select] = useState<Method | 'new' | undefined>(source ? 'new' : undefined)
@@ -99,7 +103,7 @@ export default function Methods({ source }: { source: boolean }) {
     )
   if (trial) return <TryMethod method={trial} back={() => tryMethod(undefined)} />
   return (
-    <Page title={edit ? (row ? '编辑方法' : '保存为方法') : '方法库'}>
+    <Page title={edit ? (row ? tr('编辑方法') : tr('保存为方法')) : tr('方法库')}>
       {edit ? (
         <Form
           cancel={() => (source ? modal() : select(undefined))}
@@ -119,7 +123,7 @@ export default function Methods({ source }: { source: boolean }) {
             })
             if (source) modal()
             else select(undefined)
-            toast('已保存到 ' + agent.name + ' 的方法库')
+            toast(tr('已保存到 {0} 的方法库', assistantName(agent)))
           }}
         >
           {row && (
@@ -129,7 +133,7 @@ export default function Methods({ source }: { source: boolean }) {
                 type="button"
                 onClick={() => openGuide({ kind: 'share', method: row })}
               >
-                分享已保存的做法
+                {tr('分享已保存的做法')}
               </button>
               {row.guide && (
                 <button
@@ -137,14 +141,14 @@ export default function Methods({ source }: { source: boolean }) {
                   className="quiet"
                   onClick={() => openGuide({ kind: 'import', method: row })}
                 >
-                  样例和本机依赖
+                  {tr('样例和本机依赖')}
                 </button>
               )}
             </div>
           )}
           {reports.length > 0 && (
             <label className="field">
-              复用的统计结果
+              {tr('复用的统计结果')}
               <select
                 value={pick}
                 onChange={(e) => {
@@ -155,10 +159,10 @@ export default function Methods({ source }: { source: boolean }) {
               >
                 {reports.map((r, i) => (
                   <option key={r.id + '-' + r.version} value={i}>
-                    {i + 1} · {r.name} · 第 {r.version} 版
+                    {tr('{0} · {1} · 第 {2} 版', i + 1, r.name, r.version)}
                   </option>
                 ))}
-                <option value="-1">只保存文字说明</option>
+                <option value="-1">{tr('只保存文字说明')}</option>
               </select>
             </label>
           )}
@@ -166,7 +170,7 @@ export default function Methods({ source }: { source: boolean }) {
             <section className="recipe-review">
               {report && !!report.spec.filters?.length && (
                 <>
-                  <strong>哪些条件每次都用？</strong>
+                  <strong>{tr('哪些条件每次都用？')}</strong>
                   {report.spec.filters.map((f, i) => (
                     <label className="toggle" key={i}>
                       <input
@@ -176,26 +180,28 @@ export default function Methods({ source }: { source: boolean }) {
                           retain(e.target.checked ? [...keep, i] : keep.filter((n) => n !== i))
                         }
                       />
-                      {f.column} {relation[f.op]} {f.value || '空白'}
+                      {f.column} {comparisonLabel(f.op)} {f.value || tr('空白')}
                     </label>
                   ))}
-                  <small>没选的条件只用于原任务。</small>
+                  <small>{tr('没选的条件只用于原任务。')}</small>
                 </>
               )}
               <p>
-                <b>下次换表</b>　{describe(recipe)}
-                {!recipe.filters?.length && ' · 包括全部记录'}
+                <b>{tr('下次换表')}</b>　{describe(recipe)}
+                {!recipe.filters?.length && tr(' · 包括全部记录')}
               </p>
               <small>
-                添加一份新表，留空工作要求即可在本机复算。不会带入原文件、工作表名和数据。
-                {row?.recipe && '要改计算口径，可从新结果另存方法。'}
+                {tr('添加一份新表，留空工作要求即可在本机复算。不会带入原文件、工作表名和数据。')}
+                {row?.recipe && tr('要改计算口径，可从新结果另存方法。')}
               </small>
             </section>
           ) : (
-            <p className="muted">保留可重复的做法。具体日期、文件和本次筛选条件可以留在原任务里。</p>
+            <p className="muted">
+              {tr('保留可重复的做法。具体日期、文件和本次筛选条件可以留在原任务里。')}
+            </p>
           )}
           <label className="field">
-            方法名称
+            {tr('方法名称')}
             <input
               autoFocus
               value={name}
@@ -205,52 +211,56 @@ export default function Methods({ source }: { source: boolean }) {
             />
           </label>
           <label className="field">
-            适用场合
+            {tr('适用场合')}
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={600}
-              placeholder="例，每月订单复核"
+              placeholder={tr('例，每月订单复核')}
             />
           </label>
           <label className="field">
-            {recipe ? '给对话模型的补充说明' : '操作和检查方法'}
+            {recipe ? tr('给对话模型的补充说明') : tr('操作和检查方法')}
             <textarea
               required
               rows={recipe ? 3 : 6}
               value={instructions}
               onChange={(e) => body(e.target.value)}
-              placeholder="说明输入、步骤、交付格式和复核方式…"
+              placeholder={tr('说明输入、步骤、交付格式和复核方式…')}
             />
           </label>
           {!recipe && (
             <label className="field">
-              离线快捷指令
+              {tr('离线快捷指令')}
               <select
                 value={shortcut ?? ''}
                 onChange={(e) => {
                   const key = shortcuts.find((s) => s === e.target.value)
-                  if (key && !instructions) body(templates[key].instructions)
+                  if (key && !instructions) body(methodTemplate(key).instructions)
                   bind(key)
                 }}
               >
-                <option value="">仅使用模型</option>
+                <option value="">{tr('仅使用模型')}</option>
                 {shortcuts.map((s) => (
                   <option key={s} value={s}>
-                    /{s} · {templates[s].name}
+                    /{commandName(s)} · {methodTemplate(s).name}
                   </option>
                 ))}
               </select>
               {shortcut && (
                 <small>
-                  离线时执行 /{shortcut}，模型模式则按上方说明工作。{templates[shortcut].hint}
+                  {tr(
+                    '离线时执行 /{0}，模型模式则按上方说明工作。{1}',
+                    commandName(shortcut),
+                    methodTemplate(shortcut).hint,
+                  )}
                 </small>
               )}
             </label>
           )}
           {prior.length > 1 && (
             <label className="field">
-              恢复历史内容
+              {tr('恢复历史内容')}
               <select
                 defaultValue=""
                 onChange={(e) => {
@@ -265,10 +275,10 @@ export default function Methods({ source }: { source: boolean }) {
                   }
                 }}
               >
-                <option value="">选择旧版本，保存后生成新版</option>
+                <option value="">{tr('选择旧版本，保存后生成新版')}</option>
                 {prior.map((v) => (
                   <option key={v.revision} value={v.revision}>
-                    第 {v.revision} 版 · {shortTime(v.updated)}
+                    {tr('第 {0} 版 · {1}', v.revision, shortTime(v.updated))}
                   </option>
                 ))}
               </select>
@@ -276,22 +286,25 @@ export default function Methods({ source }: { source: boolean }) {
           )}
           {row && restore && restore.revision !== row.revision && (
             <details className="prior-rules">
-              <summary>比较当前版本与第 {restore.revision} 版</summary>
+              <summary>{tr('比较当前版本与第 {0} 版', restore.revision)}</summary>
               <Changes before={row} after={restore} />
             </details>
           )}
           <label className="toggle">
             <input type="checkbox" checked={on} onChange={(e) => enable(e.target.checked)} />
-            启用此方法
+            {tr('启用此方法')}
           </label>
         </Form>
       ) : (
         <>
           <p className="muted">
-            {agent.name} 的常用方法。直接说“请使用……”并写出方法名，也可用新材料试用。
+            {tr(
+              '{0} 的常用方法。直接说“请使用……”并写出方法名，也可用新材料试用。',
+              assistantName(agent),
+            )}
           </p>
           <button className="secondary" onClick={() => openGuide({ kind: 'import' })}>
-            导入方法目录
+            {tr('导入方法目录')}
           </button>
           {methods.map((m) => (
             <div className="directory-row" key={m.id}>
@@ -300,19 +313,23 @@ export default function Methods({ source }: { source: boolean }) {
                 <span>
                   {m.name}
                   <small>
-                    {m.guide ? '有样例 · ' : ''}
-                    {m.enabled ? '已启用' : '已停用'} · 第 {m.revision} 版 ·{' '}
-                    {m.recipe ? describe(m.recipe) : m.description}
+                    {tr(
+                      '{0}{1} · 第 {2} 版 · {3}',
+                      m.guide ? tr('有样例 · ') : '',
+                      m.enabled ? tr('已启用') : tr('已停用'),
+                      m.revision,
+                      m.recipe ? describe(m.recipe) : m.description,
+                    )}
                   </small>
                 </span>
               </button>
               {m.enabled && (
                 <button className="quiet" onClick={() => tryMethod(m)}>
-                  试用
+                  {tr('试用')}
                 </button>
               )}
               {m.sourceTask && (
-                <IconButton label="打开来源任务" onClick={() => nav(m.sourceTask)}>
+                <IconButton label={tr('打开来源任务')} onClick={() => nav(m.sourceTask)}>
                   <FileClock />
                 </IconButton>
               )}
@@ -333,14 +350,14 @@ export default function Methods({ source }: { source: boolean }) {
                   })
                 }
               >
-                {m.enabled ? '停用' : '启用'}
+                {m.enabled ? tr('停用') : tr('启用')}
               </button>
             </div>
           ))}
           <div className="actions">
             <button className="primary" onClick={() => start()}>
               <Plus />
-              新建方法
+              {tr('新建方法')}
             </button>
           </div>
         </>

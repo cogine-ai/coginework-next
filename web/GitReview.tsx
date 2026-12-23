@@ -1,3 +1,5 @@
+import { tr } from './i18n/files.ts'
+import { type CommonMessage, labelFor } from './i18n/common.ts'
 import { useSelection } from './state/selection.ts'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, GitBranch, RefreshCw, FileDiff, ChevronRight } from 'lucide-react'
@@ -6,19 +8,25 @@ import type { Resource, Root } from '../src/protocol/views.ts'
 import { Dialog, IconButton, Spinner } from './ui.tsx'
 import { client, message } from './state/session.ts'
 
-const labels: Record<string, string> = { M: '修改', A: '新增', D: '删除', T: '类型变更', '?': '新增' }
+const labels: Record<string, CommonMessage> = {
+  M: '修改',
+  A: '新增',
+  D: '删除',
+  T: '类型变更',
+  '?': '新增',
+}
 export function PatchView({ text, documentView = false }: { text: string; documentView?: boolean }) {
   let inHunk = false
   const rows = text.replace(/\n$/, '').split('\n')
   return (
-    <pre className="patch-view" tabIndex={0} aria-label="差异正文">
+    <pre className="patch-view" tabIndex={0} aria-label={tr('差异正文')}>
       {rows.map((line, i) => {
         const boundary = line.startsWith('@@')
         if (boundary) inHunk = true
         if (documentView) {
           if (!inHunk || line === '\\ No newline at end of file') return null
           const offset = boundary && line.match(/^@@ -(\d+)/)?.[1]
-          if (offset) line = '第 ' + Math.max(1, Number(offset)) + ' 行附近'
+          if (offset) line = tr('第 {0} 行附近', Math.max(1, Number(offset)))
         }
         const style = boundary
           ? 'hunk'
@@ -91,7 +99,7 @@ export default function GitReview({
   const current = chosen ? patch : data
   return (
     <Dialog
-      title="Git 改动"
+      title={tr('Git 改动')}
       wide
       close={() => {
         if (!busy) close()
@@ -99,7 +107,7 @@ export default function GitReview({
     >
       <div className="git-nav">
         <IconButton
-          label={chosen ? '返回改动列表' : '返回工作目录'}
+          label={chosen ? tr('返回改动列表') : tr('返回工作目录')}
           disabled={busy}
           onClick={() => (chosen ? view(undefined) : back())}
         >
@@ -116,7 +124,7 @@ export default function GitReview({
         )}
         <span className="push" />
         <IconButton
-          label="刷新改动"
+          label={tr('刷新改动')}
           disabled={busy}
           onClick={() => {
             list(undefined)
@@ -146,14 +154,15 @@ export default function GitReview({
               </div>
               <PatchView text={patch.text} />
               <small className="muted">
-                将此版差异作为附件。不会修改目录或更改助手的目录访问范围。
+                {tr('将此版差异作为附件。不会修改目录或更改助手的目录访问范围。')}
               </small>
               <div className="actions">
                 <button className="quiet" disabled={busy} onClick={() => view(undefined)}>
-                  返回列表
+                  {tr('返回列表')}
                 </button>
                 <button className="primary" disabled={busy || !!problem} onClick={() => void pin()}>
-                  {busy ? <Spinner /> : <Check />}加入草稿
+                  {busy ? <Spinner /> : <Check />}
+                  {tr('加入草稿')}
                 </button>
               </div>
             </>
@@ -164,17 +173,17 @@ export default function GitReview({
           <>
             {data.files.length > 8 && (
               <input
-                aria-label="筛选改动"
-                placeholder="按路径筛选"
+                aria-label={tr('筛选改动')}
+                placeholder={tr('按路径筛选')}
                 value={query}
                 onChange={(e) => find(e.target.value)}
               />
             )}
             <div className="list-body git-list">
               {!data.files.length ? (
-                <p className="muted">目录内没有可预览的改动。</p>
+                <p className="muted">{tr('目录内没有可预览的改动。')}</p>
               ) : !items.length ? (
-                <p className="muted">没有匹配的路径。</p>
+                <p className="muted">{tr('没有匹配的路径。')}</p>
               ) : null}
               {(['index', 'working', 'new'] as const).map((side) => {
                 const rows = items.filter((f) => f.side === side)
@@ -194,7 +203,7 @@ export default function GitReview({
                         <span title={f.path} className="ellipsis">
                           {f.path}
                         </span>
-                        <small>{labels[f.status] ?? f.status}</small>
+                        <small>{labelFor(labels, f.status) ?? f.status}</small>
                         <ChevronRight />
                       </button>
                     ))}
@@ -204,8 +213,8 @@ export default function GitReview({
             </div>
             {(!!data.omitted || data.more) && (
               <small className="muted">
-                {data.more ? '只显示前 600 项。' : ''}
-                {!!data.omitted && '另有 ' + data.omitted + ' 项隐藏、冲突或路径不支持。'}
+                {data.more ? tr('只显示前 600 项。') : ''}
+                {!!data.omitted && tr('另有 {0} 项隐藏、冲突或路径不支持。', data.omitted)}
               </small>
             )}
           </>

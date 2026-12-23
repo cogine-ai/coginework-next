@@ -197,6 +197,16 @@ export function methodProposal(db: Store, t: Turn, draft: Draft, assistant: stri
     return {
       kind: 'permission' as const,
       title: '为「' + assistant + '」保存方法「' + draft.name + '」？',
+      translations: {
+        en: {
+          title: 'Save method “' + draft.name + '” for “' + assistant + '”?',
+          detail:
+            draft.description +
+            '\n' +
+            draft.instructions +
+            '\nTakes effect the next time you use this method.',
+        },
+      },
       detail: draft.description + '\n' + draft.instructions + '\n下次选择该方法时生效。',
       options: ['允许一次', '拒绝'],
       methodChange: { draft },
@@ -213,6 +223,33 @@ export function methodProposal(db: Store, t: Turn, draft: Draft, assistant: stri
   return {
     kind: 'permission' as const,
     title: '将「' + prior.name + '」更新到第 ' + (prior.revision + 1) + ' 版？',
+    translations: {
+      en: {
+        title: 'Update “' + prior.name + '” to v' + (prior.revision + 1) + '?',
+        detail:
+          'Existing tasks for “' +
+          assistant +
+          '” will keep using v' +
+          prior.revision +
+          '.\n' +
+          diff
+            .split('\n')
+            .map((line) =>
+              line === '名称'
+                ? 'Name'
+                : line === '用途'
+                  ? 'Purpose'
+                  : line === '执行说明'
+                    ? 'Instructions'
+                    : line,
+            )
+            .join('\n') +
+          (prior.recipe ? '\nCalculation rules stay the same.' : '') +
+          (schedules.length
+            ? '\nSchedules pinned to the old version will pause: ' + schedules.length + '.'
+            : ''),
+      },
+    },
     detail:
       '「' +
       assistant +

@@ -1,3 +1,6 @@
+import { language } from './i18n/language.ts'
+import { assistantName } from './i18n/labels.ts'
+import { tr } from './i18n/workspace.ts'
 import { Deferred, prepareAnswers } from './Deferred.tsx'
 import { lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
@@ -48,6 +51,10 @@ export function App({ session }: { session: Session }) {
   }, [])
   const [panel, tool] = useState<Panel>()
   const [info, toast] = useState('')
+  // A transient toast was formatted at the time of the previous action.
+  // Dismiss it on language change, without clearing persistent errors.
+  const locale = language()
+  useEffect(() => toast(''), [locale])
   const [draftNumber, setDraftNumber] = useState(0)
   const prev = useRef<string | undefined>(undefined)
   const [observe] = useState(taskNotifications)
@@ -192,12 +199,12 @@ export function App({ session }: { session: Session }) {
   return (
     <Workspace.Provider value={desk}>
       <div className={'shell ' + (showNav ? 'nav-shown ' : '') + (panel ? 'panel-shown' : '')}>
-        {mobile && showNav && <button aria-label="收起导航" className="shade" onClick={toggle} />}
+        {mobile && showNav && <button aria-label={tr('收起导航')} className="shade" onClick={toggle} />}
         {showNav && <Sidebar toggle={toggle} />}
         <main className="workarea" inert={mobile && !!(showNav || panel)}>
           <header className="bar">
             {!showNav && (
-              <IconButton label="展开导航" onClick={toggle}>
+              <IconButton label={tr('展开导航')} onClick={toggle}>
                 <PanelLeft />
               </IconButton>
             )}
@@ -209,19 +216,19 @@ export function App({ session }: { session: Session }) {
                 {!mobile && (
                   <span className="subagent">
                     <Avatar agent={agent} />
-                    {agent.name}
+                    {assistantName(agent)}
                   </span>
                 )}
               </>
             ) : (
               <Menu
-                label="选择助手"
+                label={tr('选择助手')}
                 className="agent-select"
                 items={[
                   ...home.agents
                     .filter((a) => !a.archived)
                     .map((a) => ({
-                      label: a.name,
+                      label: assistantName(a),
                       detail: a.legacy
                         ? [a.legacy.source, a.legacy.space, a.legacy.agent].join(' / ')
                         : undefined,
@@ -230,12 +237,12 @@ export function App({ session }: { session: Session }) {
                       action: () => nav(undefined, a.id),
                     })),
                   ...(owner
-                    ? [{ label: '管理助手', icon: <Plus />, action: () => modal('agents') }]
+                    ? [{ label: tr('管理助手'), icon: <Plus />, action: () => modal('agents') }]
                     : []),
                 ]}
               >
                 <Avatar agent={agent} />
-                {agent.name}
+                {assistantName(agent)}
                 <ChevronDown size={14} />
               </Menu>
             )}
@@ -243,41 +250,40 @@ export function App({ session }: { session: Session }) {
             {showActivity && activity && (
               <button
                 className={'work-alert' + (activity.needsInput ? ' waiting' : '')}
-                aria-label="进行中的工作"
-                title={
-                  activity.needsInput +
-                  ' 项待处理 · ' +
-                  (activity.total - activity.needsInput) +
-                  ' 项执行中'
-                }
+                aria-label={tr('进行中的工作')}
+                title={tr(
+                  '{0} 项待处理 · {1} 项执行中',
+                  activity.needsInput,
+                  activity.total - activity.needsInput,
+                )}
                 onClick={() => modal('activity')}
               >
                 <ListTodo />
                 <span>{activity.needsInput || activity.total}</span>
-                {!mobile && <span>{activity.needsInput ? '待处理' : '执行中'}</span>}
+                {!mobile && <span>{activity.needsInput ? tr('待处理') : tr('执行中')}</span>}
               </button>
             )}
             {task && canEdit && (
               <Menu
-                label="任务操作"
+                label={tr('任务操作')}
                 align="right"
                 items={[
-                  { label: '重命名', icon: <PenLine />, action: () => modal('rename') },
+                  { label: tr('重命名'), icon: <PenLine />, action: () => modal('rename') },
                   ...(!task.legacy
-                    ? [{ label: '任务目标', icon: <Flag />, action: () => modal('goal') }]
+                    ? [{ label: tr('任务目标'), icon: <Flag />, action: () => modal('goal') }]
                     : []),
-                  { label: '独立分叉', icon: <GitFork />, action: fork },
+                  { label: tr('独立分叉'), icon: <GitFork />, action: fork },
                   ...(owner
                     ? [
                         {
-                          label: '保存为方法',
+                          label: tr('保存为方法'),
                           icon: <BookMarked />,
                           action: () => modal('methodFromTask'),
                         },
                       ]
                     : []),
                   {
-                    label: task.archived ? '恢复任务' : '归档任务',
+                    label: task.archived ? tr('恢复任务') : tr('归档任务'),
                     icon: task.archived ? <History /> : <Archive />,
                     action: () =>
                       act({ kind: 'task.update', taskId: task.id, archived: !task.archived }),
@@ -290,16 +296,16 @@ export function App({ session }: { session: Session }) {
             {!task && owner && (
               <button className="quiet connect-shortcut" onClick={() => modal('connect')}>
                 <Smartphone />
-                <span>连接设备</span>
+                <span>{tr('连接设备')}</span>
               </button>
             )}
             {task && mobile && canEdit && (
-              <IconButton label="新建任务" onClick={() => nav()}>
+              <IconButton label={tr('新建任务')} onClick={() => nav()}>
                 <SquarePen />
               </IconButton>
             )}
             <IconButton
-              label={panel ? '关闭资料栏' : '打开资料栏'}
+              label={panel ? tr('关闭资料栏') : tr('打开资料栏')}
               className={panel ? 'selected' : ''}
               onClick={() => tool(panel ? undefined : { type: 'files' })}
             >
@@ -309,27 +315,28 @@ export function App({ session }: { session: Session }) {
           {owner && <WindowLink />}
           {target && (
             <div className="alert" role="status">
-              收到其他任务的通知
-              <button onClick={() => nav(target)}>打开通知中的任务</button>
-              <button onClick={() => setTarget(undefined)}>忽略</button>
+              {tr('收到其他任务的通知')}
+              <button onClick={() => nav(target)}>{tr('打开通知中的任务')}</button>
+              <button onClick={() => setTarget(undefined)}>{tr('忽略')}</button>
             </div>
           )}
           {!online && (
             <div className="alert" role="status">
               <WifiOff />
-              主机连接中断，草稿仍保留在本机。<button onClick={session.refresh}>重连</button>
+              {tr('主机连接中断，草稿仍保留在本机。')}
+              <button onClick={session.refresh}>{tr('重连')}</button>
             </div>
           )}
           {selected && !item ? (
             <div className="center">
-              {loading ? <Spinner /> : <span>{snap.error ?? '正在连接…'}</span>}
+              {loading ? <Spinner /> : <span>{snap.error ?? tr('正在连接…')}</span>}
             </div>
           ) : (
             <>
               {item && <Timeline key={'history:' + item.task.id} />}
               {!task && !canEdit ? (
                 <section className="browse-home">
-                  <h2>最近任务</h2>
+                  <h2>{tr('最近任务')}</h2>
                   {home.tasks.length ? (
                     home.tasks.map((t) => (
                       <button key={t.id} className="pick-row" onClick={() => nav(t.id, t.agentId)}>
@@ -338,22 +345,22 @@ export function App({ session }: { session: Session }) {
                       </button>
                     ))
                   ) : (
-                    <p className="muted">暂时没有可查看的任务。</p>
+                    <p className="muted">{tr('暂时没有可查看的任务。')}</p>
                   )}
                 </section>
               ) : null}
               {task?.parent?.mode === 'delegate' ? (
                 <div className="resume-import">
-                  <span>只读查证</span>
+                  <span>{tr('只读查证')}</span>
                   <button className="secondary" onClick={() => nav(task.parent!.id)}>
-                    返回主任务
+                    {tr('返回主任务')}
                   </button>
                 </div>
               ) : task?.legacy && canEdit ? (
                 <div className="resume-import">
                   <button className="primary" onClick={fork}>
                     <GitFork />
-                    用可见的已完成对话继续
+                    {tr('用可见的已完成对话继续')}
                   </button>
                 </div>
               ) : canEdit && !task?.archived ? (
@@ -363,7 +370,7 @@ export function App({ session }: { session: Session }) {
                 />
               ) : (
                 <div className="read-only">
-                  {task?.archived ? '已归档，恢复后可以继续。' : '此设备具有查看权限。'}
+                  {task?.archived ? tr('已归档，恢复后可以继续。') : tr('此设备具有查看权限。')}
                 </div>
               )}
             </>

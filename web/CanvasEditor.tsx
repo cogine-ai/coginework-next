@@ -1,3 +1,4 @@
+import { tr } from './i18n/editors.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Download, Type, Circle, RectangleHorizontal, Image as Photo, Undo2, Redo2 } from 'lucide-react'
 import { type Canvas, type Layer, photos, aspect, maxPhotos } from '../src/protocol/design.ts'
@@ -100,7 +101,7 @@ export function CanvasEditor({
       {
         id,
         type: 'text',
-        text: '新文字',
+        text: tr('新文字'),
         bold: false,
         color,
         x: Math.round(data.width * 0.07),
@@ -136,7 +137,7 @@ export function CanvasEditor({
   }
   async function addImage(raw: File) {
     if (raw.size > 29 * 1024 * 1024 || !/\.(png|jpg|jpeg|webp)$/i.test(raw.name))
-      throw new Error('请选择 29 MB 以内的 PNG、JPEG 或 WebP 图片')
+      throw new Error(tr('请选择 29 MB 以内的 PNG、JPEG 或 WebP 图片'))
     const check = new Image()
     const url = URL.createObjectURL(raw)
     try {
@@ -146,7 +147,7 @@ export function CanvasEditor({
         check.naturalWidth * check.naturalHeight > 16_000_000 ||
         Math.max(check.naturalWidth, check.naturalHeight) > 16384
       )
-        throw new Error('单张图片不超过 1600 万像素，请缩小后重试')
+        throw new Error(tr('单张图片不超过 1600 万像素，请缩小后重试'))
     } finally {
       URL.revokeObjectURL(url)
     }
@@ -185,7 +186,7 @@ export function CanvasEditor({
         ref={surface}
         className="canvas"
         viewBox={`0 0 ${data.width} ${data.height}`}
-        aria-label="海报画布"
+        aria-label={tr('海报画布')}
         onPointerMove={(e) => {
           const d = drag.current
           const scale = surface.current?.getScreenCTM()?.a
@@ -233,7 +234,7 @@ export function CanvasEditor({
         {change && (
           <>
             <IconButton
-              label="撤销图层修改"
+              label={tr('撤销图层修改')}
               disabled={busy || !undo.length}
               onClick={() => {
                 if (!undo.length) return
@@ -245,7 +246,7 @@ export function CanvasEditor({
               <Undo2 />
             </IconButton>
             <IconButton
-              label="重做图层修改"
+              label={tr('重做图层修改')}
               disabled={busy || !redo.length}
               onClick={() => {
                 if (!redo.length) return
@@ -271,7 +272,7 @@ export function CanvasEditor({
             onClick={() => void run(() => exportPoster(data, format))}
           >
             <Download />
-            导出 {format.toUpperCase()}
+            {tr('导出 {0}', format.toUpperCase())}
           </button>
         ))}
       </div>
@@ -286,7 +287,7 @@ export function CanvasEditor({
             ref={file}
             hidden
             type="file"
-            aria-label="选择海报图片"
+            aria-label={tr('选择海报图片')}
             accept="image/jpeg,image/png,image/webp"
             onChange={(e) => {
               const picture = e.target.files?.[0]
@@ -299,16 +300,16 @@ export function CanvasEditor({
               const Icon = icons[l.type]
               const label =
                 l.type === 'text'
-                  ? l.text || '空白文字'
+                  ? l.text || tr('空白文字')
                   : l.type === 'image'
-                    ? '图片 ' + (pictures.indexOf(l) + 1) + ' · ' + l.source.name
+                    ? tr('图片 {0} · {1}', pictures.indexOf(l) + 1, l.source.name)
                     : ((
                         {
-                          disc: '圆形 1',
-                          fold: '圆形 2',
-                          edge: '饰条',
-                          dot: '圆点',
-                          mark: '饰条',
+                          disc: tr('圆形 1'),
+                          fold: tr('圆形 2'),
+                          edge: tr('饰条'),
+                          dot: tr('圆点'),
+                          mark: tr('饰条'),
                         } as Record<string, string>
                       )[l.id] ?? l.id)
               return (

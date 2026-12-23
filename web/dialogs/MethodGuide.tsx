@@ -1,3 +1,6 @@
+import { describe } from '../i18n/tables.ts'
+import { commandName } from '../i18n/labels.ts'
+import { tr } from '../i18n/methods.ts'
 import { useEffect, useRef, useState } from 'react'
 import {
   guideFiles,
@@ -11,7 +14,6 @@ import {
   type Need,
   type Example,
 } from '../../src/protocol/method-guide.ts'
-import { describe } from '../../src/protocol/analysis.ts'
 import type { Method } from '../../src/protocol/views.ts'
 import { useDesk } from '../context.ts'
 import { client, message } from '../state/session.ts'
@@ -20,7 +22,7 @@ import { Form, Page } from './Page.tsx'
 
 type Back = { back: () => void }
 async function textFile(f: File) {
-  if (f.size > 140000) throw Error('请使用较小的公开文本。')
+  if (f.size > 140000) throw Error(tr('请使用较小的公开文本。'))
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await f.arrayBuffer())
 }
 // Read exactly the listed text files. A file input never forwards a
@@ -29,12 +31,12 @@ export async function readGuide(input: FileList) {
   const files = new Map<string, File>()
   for (const f of Array.from(input)) {
     const path = f.webkitRelativePath.split('/').slice(1).join('/')
-    if (files.has(path)) throw Error('目录中有重名文件。')
+    if (files.has(path)) throw Error(tr('目录中有重名文件。'))
     files.set(path, f)
   }
   async function read(name: string) {
     const file = files.get(name)
-    if (!file) throw Error('目录缺少 ' + name)
+    if (!file) throw Error(tr('目录缺少 {0}', name))
     return textFile(file)
   }
   const body = await read('method.json')
@@ -47,19 +49,17 @@ function Preview({ value: g }: { value: Guide }) {
   const files = guideFiles(g)
   return (
     <>
-      <h3>
-        {g.name} · 第 {g.revision} 版
-      </h3>
+      <h3>{tr('{0} · 第 {1} 版', g.name, g.revision)}</h3>
       {!!g.description && <p>{g.description}</p>}
       <p className="plain">{g.instructions}</p>
       {g.recipe && <p>{describe(g.recipe)}</p>}
-      {g.shortcut && <p>本机快捷指令 /{g.shortcut}</p>}
-      <strong>公开样例</strong>
+      {g.shortcut && <p>{tr('本机快捷指令 /{0}', commandName(g.shortcut))}</p>}
+      <strong>{tr('公开样例')}</strong>
       <p className="plain">{g.example.prompt}</p>
-      <strong>验收条件</strong>
+      <strong>{tr('验收条件')}</strong>
       <p className="plain">{g.example.checks}</p>
       <details className="steps">
-        <summary>查看目录中的 {Object.keys(files).length} 份文件</summary>
+        <summary>{tr('查看目录中的 {0} 份文件', Object.keys(files).length)}</summary>
         {Object.entries(files).map(([path, text]) => (
           <div key={path}>
             <strong>{path}</strong>
@@ -82,24 +82,24 @@ function Mappings({
 }) {
   const { home } = useDesk()
   const resolved = resolveGuide(g.requires, choices, home.extensions)
-  if (!g.requires.length) return <p>不依赖本机扩展。</p>
+  if (!g.requires.length) return <p>{tr('不依赖本机扩展。')}</p>
   return (
     <>
-      <h3>在本机使用</h3>
+      <h3>{tr('在本机使用')}</h3>
       {resolved.map(({ need: n, selection, reason }) => {
         const key = needKey(n)
         const local = home.extensions.filter((e) => e.source === n.source && e.available)
         return (
           <label className="field" key={key}>
-            {n.purpose} · {n.optional ? '可选' : '必需'}
+            {n.purpose} · {n.optional ? tr('可选') : tr('必需')}
             <small>
               {key}
               {n.version ? ' @ ' + n.version : ''}
-              {n.tools?.length ? ' · ' + n.tools.join('、') : ''}
+              {n.tools?.length ? ' · ' + n.tools.join(tr('、')) : ''}
             </small>
             {n.source !== 'builtin' && (
               <select
-                aria-label={'对应到 ' + key}
+                aria-label={tr('对应到 {0}', key)}
                 value={selection.local}
                 onChange={(e) => {
                   const local = e.target.value
@@ -116,7 +116,7 @@ function Mappings({
                 }}
               >
                 {!local.some((e) => e.id === selection.local) && (
-                  <option value={selection.local}>未接入 · {selection.local}</option>
+                  <option value={selection.local}>{tr('未接入 · {0}', selection.local)}</option>
                 )}
                 {local.map((e) => (
                   <option key={e.id} value={e.id}>
@@ -129,9 +129,9 @@ function Mappings({
             <small>
               {reason
                 ? n.optional
-                  ? reason + '，可跳过'
-                  : reason + '。请到扩展与工具连接或换一个对应项。'
-                : '本机已提供'}
+                  ? tr('{0}，可跳过', reason)
+                  : tr('{0}。请到扩展与工具连接或换一个对应项。', reason)
+                : tr('本机已提供')}
             </small>
           </label>
         )
@@ -160,17 +160,17 @@ export function ReceiveGuide({ method, back }: { method?: Method } & Back) {
       live = false
     }
   }, [method])
-  const title = method ? '公开样例与依赖' : '导入方法目录'
+  const title = method ? tr('公开样例与依赖') : tr('导入方法目录')
   const mapped = value ? resolveGuide(value.requires, choices, home.extensions) : []
   const blocked = mapped.some((x) => x.reason && !x.need.optional)
   const bindings = mapped.filter((x) => !x.reason).map((x) => x.selection)
   const changed = method?.guide && JSON.stringify(bindings) !== JSON.stringify(method.guide.bindings)
   async function save() {
-    if (!value || blocked) throw Error('请先对应必需的依赖。')
+    if (!value || blocked) throw Error(tr('请先对应必需的依赖。'))
     if (method) {
       if (changed) {
         await send({ kind: 'method.bind', methodId: method.id, revision: method.revision, bindings })
-        toast('已保存本机依赖对应关系。')
+        toast(tr('已保存本机依赖对应关系。'))
         back()
         return
       }
@@ -184,14 +184,14 @@ export function ReceiveGuide({ method, back }: { method?: Method } & Back) {
       return
     }
     await send({ kind: 'method.import', agentId: agent.id, guide: value, bindings })
-    toast('已导入「' + value.name + '」，尚未运行。')
+    toast(tr('已导入「{0}」，尚未运行。', value.name))
     back()
   }
   return (
     <Page title={title}>
       {!method && (
         <label className="field">
-          选择包含 METHOD.md 的目录
+          {tr('选择包含 METHOD.md 的目录')}
           <input
             type="file"
             multiple
@@ -214,7 +214,7 @@ export function ReceiveGuide({ method, back }: { method?: Method } & Back) {
               }
             }}
           />
-          <small>仅载入方法、清单、验收条件和声明的样例，不安装插件或连接服务。</small>
+          <small>{tr('仅载入方法、清单、验收条件和声明的样例，不安装插件或连接服务。')}</small>
         </label>
       )}
       {error && <p role="alert">{error}</p>}
@@ -222,15 +222,17 @@ export function ReceiveGuide({ method, back }: { method?: Method } & Back) {
         <Form
           save={save}
           cancel={back}
-          submit={method ? (changed ? '保存本机映射' : '独立试跑样例') : '加入方法库'}
+          submit={method ? (changed ? tr('保存本机映射') : tr('独立试跑样例')) : tr('加入方法库')}
         >
           <Preview value={value} />
           <Mappings value={value} choices={choices} set={set} />
-          {method && changed && <small>将生成新版本，使用旧版的固定计划会暂停。</small>}
+          {method && changed && <small>{tr('将生成新版本，使用旧版的固定计划会暂停。')}</small>}
           {method && !changed && (
             <p>
-              只使用示例材料，不会提交外部操作。
-              {!method.recipe && !method.shortcut ? '试跑会使用当前对话模型。' : ''}
+              {tr(
+                '只使用示例材料，不会提交外部操作。{0}',
+                !method.recipe && !method.shortcut ? tr('试跑会使用当前对话模型。') : '',
+              )}
             </p>
           )}
           {method?.guide && value.requires.some((n) => n.source !== 'builtin') && (
@@ -239,13 +241,13 @@ export function ReceiveGuide({ method, back }: { method?: Method } & Back) {
               className="quiet"
               onClick={() => set(choices.map(({ version: _, ...c }) => c))}
             >
-              重新核对本机版本
+              {tr('重新核对本机版本')}
             </button>
           )}
         </Form>
       ) : (
         <button className="quiet" onClick={back}>
-          返回
+          {tr('返回')}
         </button>
       )}
     </Page>
@@ -283,32 +285,33 @@ export function ShareGuide({ method, back }: { method: Method } & Back) {
   }, [method])
   async function save() {
     if (!preview) {
-      if (!sample.prompt.trim() || !sample.checks.trim()) throw Error('请填写一条公开样例和验收条件。')
-      if (loading || problem) throw Error('请先核对样例文件。')
+      if (!sample.prompt.trim() || !sample.checks.trim())
+        throw Error(tr('请填写一条公开样例和验收条件。'))
+      if (loading || problem) throw Error(tr('请先核对样例文件。'))
       inspect(toGuide(method, sample, needs))
       return
     }
-    if (!root || !folder.trim()) throw Error('请选择位置和新目录名。')
+    if (!root || !folder.trim()) throw Error(tr('请选择位置和新目录名。'))
     const result = await client.exportMethod(root, folder.trim(), preview)
-    toast('已写出 ' + result.files.length + ' 份文件 · ' + result.root)
+    toast(tr('已写出 {0} 份文件 · {1}', result.files.length, result.root))
     back()
   }
   const available = home.extensions.filter((e) => e.available && e.source !== 'builtin')
   return (
-    <Page title={preview ? '确认分享范围' : '分享做法'}>
+    <Page title={preview ? tr('确认分享范围') : tr('分享做法')}>
       <Form
         cancel={preview ? () => inspect(undefined) : back}
-        submit={preview ? '写入新目录' : '预览分享内容'}
+        submit={preview ? tr('写入新目录') : tr('预览分享内容')}
         save={save}
       >
         {preview ? (
           <>
             <Preview value={preview} />
-            <p>请逐项确认文字和样例适合公开。清单不含本机对应关系、密钥配置和任务历史。</p>
+            <p>{tr('请逐项确认文字和样例适合公开。清单不含本机对应关系、密钥配置和任务历史。')}</p>
             <label className="field">
-              目标工作目录
+              {tr('目标工作目录')}
               <select value={root} onChange={(e) => select(e.target.value)}>
-                <option value="">选择位置</option>
+                <option value="">{tr('选择位置')}</option>
                 {home.roots.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.path}
@@ -318,19 +321,17 @@ export function ShareGuide({ method, back }: { method: Method } & Back) {
             </label>
             <AddRoot scope={root} selected={(r) => select(r.id)} />
             <label className="field">
-              新目录名
+              {tr('新目录名')}
               <input maxLength={60} value={folder} onChange={(e) => rename(e.target.value)} />
             </label>
           </>
         ) : (
           <>
-            <h3>
-              {method.name} · 第 {method.revision} 版
-            </h3>
+            <h3>{tr('{0} · 第 {1} 版', method.name, method.revision)}</h3>
             <p className="plain">{method.instructions}</p>
-            <p>只分享已保存的做法。用虚构数据写一条别人可以亲自验证的任务。</p>
+            <p>{tr('只分享已保存的做法。用虚构数据写一条别人可以亲自验证的任务。')}</p>
             <label className="field">
-              样例要求
+              {tr('样例要求')}
               <textarea
                 rows={3}
                 maxLength={3000}
@@ -340,7 +341,7 @@ export function ShareGuide({ method, back }: { method: Method } & Back) {
               />
             </label>
             <label className="field">
-              公开样例材料{method.recipe ? ' · CSV 或 TSV' : '（可选）'}
+              {tr('公开样例材料{0}', method.recipe ? tr(' · CSV 或 TSV') : tr('（可选）'))}
               <input
                 type="file"
                 disabled={loading}
@@ -364,18 +365,18 @@ export function ShareGuide({ method, back }: { method: Method } & Back) {
             </label>
             {problem && <p role="alert">{problem}</p>}
             <label className="field">
-              验收条件
+              {tr('验收条件')}
               <textarea
                 rows={3}
                 disabled={loading}
                 maxLength={3000}
                 value={sample.checks}
                 onChange={(e) => edit({ ...sample, checks: e.target.value, verify: undefined })}
-                placeholder="打开实际成果，逐项说明怎样才算正确"
+                placeholder={tr('打开实际成果，逐项说明怎样才算正确')}
               />
             </label>
             {sample.verify && (
-              <small>已包含可自动核对的样例条件。更换样例后只保留你填写的文字条件。</small>
+              <small>{tr('已包含可自动核对的样例条件。更换样例后只保留你填写的文字条件。')}</small>
             )}
             {needs.map((n, i) => (
               <div key={needKey(n)} className="actions">
@@ -394,20 +395,20 @@ export function ShareGuide({ method, back }: { method: Method } & Back) {
                       )
                     }
                   />
-                  可选
+                  {tr('可选')}
                 </label>
                 <button
                   type="button"
                   className="quiet"
                   onClick={() => requireItems(needs.filter((x) => x !== n))}
                 >
-                  移除依赖
+                  {tr('移除依赖')}
                 </button>
               </div>
             ))}
             {!!available.length && (
               <label className="field">
-                声明依赖
+                {tr('声明依赖')}
                 <select
                   value=""
                   onChange={(e) => {
@@ -425,7 +426,7 @@ export function ShareGuide({ method, back }: { method: Method } & Back) {
                       ])
                   }}
                 >
-                  <option value="">只记录标识和用途，不带配置</option>
+                  <option value="">{tr('只记录标识和用途，不带配置')}</option>
                   {available
                     .filter((x) => !needs.some((n) => needKey(n) === needKey(x)))
                     .map((e) => (

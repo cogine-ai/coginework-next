@@ -1,3 +1,4 @@
+import { englishCommand } from '../../protocol/shortcuts.ts'
 import { parseCut, unpackProject } from './projects.ts'
 export { parseCut } from './projects.ts'
 import { type Clip, type Cut, cutSchema, isFootage, mergeClips } from '../../protocol/cut.ts'
@@ -62,7 +63,11 @@ export function createCut(
           volume: 100,
         })),
       )
-  const stem = (title.trim() || archive?.name.replace(/\.cwcut\.zip$/i, '') || '短片')
+  const stem = (
+    title.trim() ||
+    archive?.name.replace(/\.cwcut\.zip$/i, '') ||
+    (englishCommand(turn, '剪辑') ? 'Video' : '短片')
+  )
     .replace(/[\\/:*?"<>|]/g, '-')
     .slice(0, 40)
   const out = deliver(work, job, turn.revision, {
@@ -71,14 +76,20 @@ export function createCut(
     name: stem + '.cwcut.json',
     bytes: Buffer.from(JSON.stringify(project)),
   })
-  const message =
-    '已' +
-    (archive ? '打开' : '建立') +
-    '短片工程「' +
-    stem +
-    '」，共 ' +
-    project.clips.length +
-    ' 段。打开工程可替换素材、调整字幕、下载工程包或导出 MP4。'
+  const message = englishCommand(turn, '剪辑')
+    ? (archive ? 'Opened' : 'Created') +
+      ' “' +
+      stem +
+      '” with ' +
+      project.clips.length +
+      ' clips. Open the project to replace media, edit captions or export a project archive or MP4.'
+    : '已' +
+      (archive ? '打开' : '建立') +
+      '短片工程「' +
+      stem +
+      '」，共 ' +
+      project.clips.length +
+      ' 段。打开工程可替换素材、调整字幕、下载工程包或导出 MP4。'
   return { message, id: out.id }
 }
 export function editCut(db: Store, a: ActionOf<'cut.edit'>) {

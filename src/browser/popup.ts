@@ -6,6 +6,13 @@ const submit = document.querySelector<HTMLButtonElement>('#submit')!
 const status = document.querySelector<HTMLElement>('#status')!
 const preview = document.querySelector<HTMLElement>('pre')!
 
+document.documentElement.lang = /^zh(?:[-_]|$)/i.test(chrome.i18n.getMessage('@@ui_locale'))
+  ? 'zh-CN'
+  : 'en'
+for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]'))
+  el.textContent = chrome.i18n.getMessage(el.dataset.i18n!)
+preview.setAttribute('aria-label', chrome.i18n.getMessage('preview'))
+
 async function read(tabId: number) {
   const [injection] = await chrome.scripting.executeScript({ target: { tabId }, func: capture })
   if (!injection?.documentId || !injection.result) throw Error()
@@ -38,13 +45,13 @@ async function init() {
         if (!ok) throw Error()
         window.close()
       } catch {
-        status.textContent = '连接失败。请在目标页面重新打开扩展。'
+        status.textContent = chrome.i18n.getMessage('connectionFailed')
         grant.disabled = false
       }
     }
   }
   if (!snap.items.length) {
-    status.textContent = snap.warnings.join(' ') || '这一页没有可读内容。请选择文字后重试。'
+    status.textContent = snap.warnings.join(' ') || chrome.i18n.getMessage('empty')
     return
   }
   for (const [i, item] of snap.items.entries()) choice.add(new Option(item.label, String(i)))
@@ -62,7 +69,7 @@ async function init() {
     if (submit.disabled) return
     submit.disabled = true
     choice.disabled = true
-    status.textContent = '正在核对页面…'
+    status.textContent = chrome.i18n.getMessage('checking')
     const item = snap.items[choice.selectedIndex]!
     try {
       const [active] = await chrome.tabs.query({ active: true, currentWindow: true })
@@ -78,7 +85,7 @@ async function init() {
       )
         throw Error()
     } catch {
-      status.textContent = '原页面已变化。请回到该标签页重新打开扩展，核对后再发送。'
+      status.textContent = chrome.i18n.getMessage('changed')
       return
     }
     try {
@@ -88,12 +95,12 @@ async function init() {
       if (!ok) throw Error()
       window.close()
     } catch {
-      status.textContent = '工作台暂时无法打开，请核对本机端口后重试。'
+      status.textContent = chrome.i18n.getMessage('unavailable')
       submit.disabled = false
       choice.disabled = false
     }
   }
 }
 void init().catch(() => {
-  status.textContent = '请在普通网页打开扩展。浏览器内置页面、文件和应用商店无法读取。'
+  status.textContent = chrome.i18n.getMessage('unsupported')
 })

@@ -1,3 +1,4 @@
+import type { Translations } from './language.ts'
 import type { PageAddress, PageProgress, PageResponse, PageWrite } from './page.ts'
 import type { ExtensionAction, ExtensionView } from './extensions.ts'
 import type { Acceptance, Command, Receipt } from './commands.ts'
@@ -29,10 +30,17 @@ const bounded = (signal?: AbortSignal) =>
 export class RemoteError extends Error {
   readonly code: string
   readonly status: number
-  constructor(status: number, code: string, message: string) {
+  readonly translations?: Translations<{ message: string }>
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    translations?: Translations<{ message: string }>,
+  ) {
     super(message)
     this.status = status
     this.code = code
+    this.translations = translations
   }
 }
 export type TaskClient = ReturnType<Client['delegate']>
@@ -61,6 +69,10 @@ export class Client {
         response.status,
         body?.code ?? 'http_error',
         body?.message ?? '主机暂时无法完成操作',
+        body?.translations ??
+          (body?.message
+            ? undefined
+            : { en: { message: 'The host can’t complete this action right now.' } }),
       )
     }
     return response

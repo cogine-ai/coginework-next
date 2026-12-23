@@ -1,3 +1,4 @@
+import { englishDiagnostic } from './user-messages.ts'
 import { servePageFrame } from './page-frame.ts'
 import { ZodError } from 'zod'
 import { type IncomingMessage, type ServerResponse } from 'node:http'
@@ -8,18 +9,36 @@ import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { check, WorkError } from './errors.ts'
 
+function errorText(source: string) {
+  const message = englishDiagnostic(source)
+  return message ? { en: { message } } : undefined
+}
+
 export function errorInfo(error: unknown) {
   if (error instanceof WorkError)
-    return { code: error.code, message: error.message, status: error.status }
+    return {
+      code: error.code,
+      message: error.message,
+      translations: errorText(error.message),
+      status: error.status,
+    }
   if (error instanceof ZodError) {
     const issue = error.issues[0]
     return {
       code: 'invalid_request',
+      translations: {
+        en: {
+          message: issue?.path.length
+            ? 'Check the input field ' + issue.path.join('.') + '.'
+            : 'Check your input.',
+        },
+      },
       message: `请检查输入字段 ${issue?.path.join('.') || ''}`.trim(),
       status: 400,
     }
   }
-  return { code: 'internal', message: '操作没有完成，请检查主机日志', status: 500 }
+  const message = '操作没有完成，请检查主机日志'
+  return { code: 'internal', message, translations: errorText(message), status: 500 }
 }
 
 export const projectRoot = fileURLToPath(new URL('../../', import.meta.url))

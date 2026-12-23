@@ -1,3 +1,4 @@
+import { tr } from '../i18n/files.ts'
 import { useEffect, useState } from 'react'
 import { Link2, FileStack, ChevronRight, FolderOpen } from 'lucide-react'
 import type { Artifact, Resource } from '../../src/protocol/views.ts'
@@ -45,7 +46,7 @@ function useLibrary(kind: 'files' | 'results') {
     problem,
     more: state?.more && (
       <button className="quiet" disabled={loading} onClick={() => expand((n) => n + 1)}>
-        {loading ? <Spinner /> : kind === 'files' ? '更多资料' : '更多成果'}
+        {loading ? <Spinner /> : kind === 'files' ? tr('更多资料') : tr('更多成果')}
       </button>
     ),
   }
@@ -61,21 +62,21 @@ export function Files() {
     <div className="panel-body files-list">
       <h3>
         <FileStack />
-        工作成果
+        {tr('工作成果')}
       </h3>
       {artifacts.length ? (
         artifacts.map((a) => <ResultFile key={a.id} file={a} />)
       ) : (
-        <p className="muted">生成的文档、表格和设计会保存在这里。</p>
+        <p className="muted">{tr('生成的文档、表格和设计会保存在这里。')}</p>
       )}
       {outputs.more}
       <h3>
         <FolderOpen />
-        参考资料
+        {tr('参考资料')}
         {canEdit && !item?.task.legacy && !item?.task.archived && (
           <button className="quiet" onClick={() => modal('sources')}>
             <Link2 />
-            外部事项
+            {tr('外部事项')}
           </button>
         )}
       </h3>
@@ -101,7 +102,7 @@ export function Files() {
             {r.name}
             <small>
               {r.path
-                ? (home.roots.find((root) => root.id === r.rootId)?.name ?? '原目录') +
+                ? (home.roots.find((root) => root.id === r.rootId)?.name ?? tr('原目录')) +
                   ' / ' +
                   r.path +
                   ' · '
@@ -114,7 +115,7 @@ export function Files() {
       ))}
       {inputs.more}
       {inputs.state && !files.length && !item?.task.roots.length && (
-        <p className="muted">在输入框中添加文件，随消息一起发送。</p>
+        <p className="muted">{tr('在输入框中添加文件，随消息一起发送。')}</p>
       )}
     </div>
   )

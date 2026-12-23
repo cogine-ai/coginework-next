@@ -34,6 +34,18 @@ export function offerSkill(work: Work, t: Turn): Request | undefined {
     selection: { id, name, version },
     revision: t.revision,
     title: '使用「' + name + '」继续？',
+    translations: {
+      en: {
+        title: 'Continue with “' + name + '”?',
+        detail: [
+          name + ' · ' + version,
+          files.size ? 'Files: ' + [...files].join(', ') : '',
+          'This selects the skill. You’ll review the program, input versions and arguments before it runs.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      },
+    },
     detail: [
       name + ' · ' + version,
       files.size ? '涉及文件 ' + [...files].join('、') : '',

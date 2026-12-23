@@ -1,3 +1,4 @@
+import type { Translations } from './language.ts'
 // On a healthy, quiet connection the host emits a named event every 12s.
 // Allow transport jitter, then rebuild a foreground stream after one missed
 // heartbeat or an unattended stream after two.
@@ -14,6 +15,7 @@ export type ActiveTask = {
   updated: number
   kind: 'running' | 'question' | 'permission' | 'reconcile' | 'pending' | 'review' | 'queue' | 'partial'
   detail?: string
+  translations?: Translations<{ detail?: string; targets?: string[] }>
   targets?: string[]
   nextAction?: 'host' | 'resume'
   requestId?: string

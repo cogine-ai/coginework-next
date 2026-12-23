@@ -1,3 +1,4 @@
+import { tr } from './i18n/conversation.ts'
 import { ArrowUpRight, FileSearch, CircleCheck, TriangleAlert } from 'lucide-react'
 import { randomId } from '../src/protocol/envelope.ts'
 import { querySize } from '../src/protocol/material.ts'
@@ -20,8 +21,8 @@ export function ReviewResult({
       <span className="doing" role="status">
         <Spinner />
         {turn.amendment
-          ? '已按反例修订，正在复核第 ' + turn.amendment.to + ' 版…'
-          : '正在独立核对原件…'}
+          ? tr('已按反例修订，正在复核第 {0} 版…', turn.amendment.to)
+          : tr('正在独立核对原件…')}
       </span>
     )
   const { status, items, reason } = review
@@ -36,9 +37,9 @@ export function ReviewResult({
     !item.task.paused &&
     item.task.parent?.mode !== 'delegate'
   const heading = {
-    passed: '复核通过',
-    contradiction: '复核发现反例',
-    inconclusive: '复核依据不足',
+    passed: tr('复核通过'),
+    contradiction: tr('复核发现反例'),
+    inconclusive: tr('复核依据不足'),
   }[status]
   return (
     <section className="review-result" data-status={status} aria-label={heading}>
@@ -55,7 +56,7 @@ export function ReviewResult({
       {turn.amendment && (
         <details>
           <summary>
-            根据反例修订了第 {turn.amendment.from} 版，已另存第 {turn.amendment.to} 版
+            {tr('根据反例修订了第 {0} 版，已另存第 {1} 版', turn.amendment.from, turn.amendment.to)}
           </summary>
           <p>{turn.amendment.issue.reason}</p>
           {turn.amendment.issue.evidence && (
@@ -68,7 +69,7 @@ export function ReviewResult({
       {items?.length ? (
         <>
           <span>{reason}</span>
-          <ol className="review-items" aria-label="逐项复核">
+          <ol className="review-items" aria-label={tr('逐项复核')}>
             {items.map((row, i) => (
               <li key={i} data-status={row.status}>
                 <strong>
@@ -77,10 +78,10 @@ export function ReviewResult({
                   </span>
                   <small>
                     {row.status === 'passed'
-                      ? '通过'
+                      ? tr('通过')
                       : row.status === 'contradiction'
-                        ? '有冲突'
-                        : '待查证'}
+                        ? tr('有冲突')
+                        : tr('待查证')}
                   </small>
                 </strong>
                 <Finding turn={turn} resources={resources} row={row} />
@@ -93,7 +94,7 @@ export function ReviewResult({
               onClick={() => act({ kind: 'review.retry', taskId: turn.taskId, turnId: turn.id })}
             >
               <FileSearch />
-              补查未通过项
+              {tr('补查未通过项')}
             </button>
           )}
         </>
@@ -103,11 +104,15 @@ export function ReviewResult({
       {review.coverage && (
         <details className="review-sources">
           <summary>
-            复核范围 · {review.coverage.requirements.length} 轮 · {review.coverage.sources.length}{' '}
-            份原件{review.coverage.decisions ? ' · ' + review.coverage.decisions + ' 项用户答复' : ''}
-            {review.coverage.notes ? ' · ' + review.coverage.notes + ' 条批注' : ''}
-            {review.coverage.limited ? ' · 部分覆盖' : ''}
-            {review.coverage.omitted ? ' · 另有 ' + review.coverage.omitted + ' 份未纳入' : ''}
+            {tr(
+              '复核范围 · {0} 轮 · {1} 份原件{2}{3}{4}{5}',
+              review.coverage.requirements.length,
+              review.coverage.sources.length,
+              review.coverage.decisions ? tr(' · {0} 项用户答复', review.coverage.decisions) : '',
+              review.coverage.notes ? tr(' · {0} 条批注', review.coverage.notes) : '',
+              review.coverage.limited ? tr(' · 部分覆盖') : '',
+              review.coverage.omitted ? tr(' · 另有 {0} 份未纳入', review.coverage.omitted) : '',
+            )}
           </summary>
           {review.coverage.sources.map((row) => {
             const ref = resources.get(row.resourceId)
@@ -125,7 +130,7 @@ export function ReviewResult({
             )
           })}
           {!!review.coverage.superseded.length && (
-            <small>已排除 {review.coverage.superseded.length} 份过期原件</small>
+            <small>{tr('已排除 {0} 份过期原件', review.coverage.superseded.length)}</small>
           )}
         </details>
       )}
@@ -151,14 +156,14 @@ function Finding({
       turn.sources?.find((s) => s.resource.id === evidence.resourceId)?.resource)
   return (
     <>
-      {claim && <span>初稿写道「{claim}」</span>}
+      {claim && <span>{tr('初稿写道「{0}」', claim)}</span>}
       <span>{reason}</span>
       {evidence && <blockquote>{evidence.quote}</blockquote>}
       {evidence && !source && <small>{evidence.name}</small>}
       {evidence && source && (
         <button
           className="quiet"
-          aria-label={'核对原件 ' + evidence.name}
+          aria-label={tr('核对原件 {0}', evidence.name)}
           onClick={() => {
             const table = /\.(csv|tsv|xlsx)$/i.test(source.name)
             const query = evidence.quote.slice(0, querySize).replace(/[\uD800-\uDBFF]$/, '')

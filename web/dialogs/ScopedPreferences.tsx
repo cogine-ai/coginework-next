@@ -1,3 +1,4 @@
+import { tr } from '../i18n/dialogs.ts'
 import type { ActionOf } from '../../src/protocol/commands.ts'
 import { localDay } from '../../src/protocol/memory.ts'
 import { Plus, Trash2 } from 'lucide-react'
@@ -21,9 +22,9 @@ export function ScopedPreferences({
   const today = localDay(new Date())
   return (
     <details className="scope-editor">
-      <summary>项目和临时偏好{rows.length ? ' · ' + rows.length : ''}</summary>
+      <summary>{tr('项目和临时偏好{0}', rows.length ? ' · ' + rows.length : '')}</summary>
       <small>
-        按主机日期生效到当天结束。项目偏好只用于单独连接该目录的任务。任务偏好只用于原对话。
+        {tr('按主机日期生效到当天结束。项目偏好只用于单独连接该目录的任务。任务偏好只用于原对话。')}
       </small>
       {rows.map((p, i) => {
         const row = current?.conditions?.find((r) => r.id === p.id)
@@ -33,11 +34,10 @@ export function ScopedPreferences({
         return (
           <fieldset key={p.id ?? i}>
             <legend>
-              偏好 {i + 1}
-              {p.expires && p.expires < today ? ' · 已过期' : ''}
+              {tr('偏好 {0}{1}', i + 1, p.expires && p.expires < today ? tr(' · 已过期') : '')}
             </legend>
             <label className="field">
-              偏好内容
+              {tr('偏好内容')}
               <input
                 required
                 maxLength={600}
@@ -47,7 +47,7 @@ export function ScopedPreferences({
             </label>
             <div className="line">
               <label className="field">
-                适用范围
+                {tr('适用范围')}
                 <select
                   value={p.scope + '/' + (p.target ?? '')}
                   onChange={(e) => {
@@ -55,25 +55,33 @@ export function ScopedPreferences({
                     update({ scope: scope as Conditions[number]['scope'], target: target || undefined })
                   }}
                 >
-                  <option value="assistant/">这位助手的所有任务</option>
-                  {task && <option value={'task/' + task.id}>当前任务 · {task.title}</option>}
+                  <option value="assistant/">{tr('这位助手的所有任务')}</option>
+                  {task && (
+                    <option value={'task/' + task.id}>{tr('当前任务 · {0}', task.title)}</option>
+                  )}
                   {existing && (
                     <option value={'task/' + p.target}>
-                      原任务 · {home.tasks.find((t) => t.id === p.target)?.title ?? '仅原对话'}
+                      {tr(
+                        '原任务 · {0}',
+                        home.tasks.find((t) => t.id === p.target)?.title ?? tr('仅原对话'),
+                      )}
                     </option>
                   )}
                   {home.roots.map((root) => (
                     <option key={root.id} value={'project/' + root.id}>
-                      项目 · {root.name}
-                      {home.roots.filter((r) => r.name === root.name).length > 1
-                        ? ' · ' + root.path
-                        : ''}
+                      {tr(
+                        '项目 · {0}{1}',
+                        root.name,
+                        home.roots.filter((r) => r.name === root.name).length > 1
+                          ? ' · ' + root.path
+                          : '',
+                      )}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="field">
-                截至{p.scope !== 'assistant' ? '（可选）' : ''}
+                {tr('截至{0}', p.scope !== 'assistant' ? tr('（可选）') : '')}
                 <input
                   type="date"
                   required={p.scope === 'assistant'}
@@ -85,12 +93,12 @@ export function ScopedPreferences({
             <div className="actions">
               {row?.source && (
                 <button type="button" className="quiet" onClick={() => nav(row.source?.taskId)}>
-                  查看来源任务
+                  {tr('查看来源任务')}
                 </button>
               )}
               <IconButton
                 type="button"
-                label={'删除偏好 ' + (i + 1)}
+                label={tr('删除偏好 {0}', i + 1)}
                 onClick={() => change(rows.filter((_, j) => j !== i))}
               >
                 <Trash2 />
@@ -113,10 +121,10 @@ export function ScopedPreferences({
           }
         >
           <Plus />
-          添加偏好
+          {tr('添加偏好')}
         </button>
       )}
-      <small>在下方保存助手后生效。</small>
+      <small>{tr('在下方保存助手后生效。')}</small>
     </details>
   )
 }

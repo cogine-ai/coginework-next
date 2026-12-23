@@ -1,3 +1,5 @@
+import { setEditorLanguage } from '../i18n/language.ts'
+import { tr } from '../i18n/files.ts'
 import { createRoot } from 'react-dom/client'
 import type { EditorInput, EditorEvent, LayoutProps } from './bridge.ts'
 
@@ -17,9 +19,10 @@ async function load(event: MessageEvent<EditorInput>) {
   const notify = (error: unknown) =>
     report({
       kind: 'error',
-      detail: error instanceof Error ? error.message : '编辑器暂时无法打开此文件',
+      detail: error instanceof Error ? error.message : tr('编辑器暂时无法打开此文件'),
     })
   const source = event.data
+  setEditorLanguage(source.language)
   try {
     const { default: Editor } = await (/\.docx$/i.test(source.name)
       ? import('./word.tsx')
@@ -28,10 +31,14 @@ async function load(event: MessageEvent<EditorInput>) {
         : import('./sheet.tsx'))
     const ready: LayoutProps['ready'] = (api) => {
       port.onmessage = async (e) => {
+        if (e.data?.language === 'en' || e.data?.language === 'zh-CN') {
+          setEditorLanguage(e.data.language)
+          return
+        }
         if (e.data !== 'save' || source.readOnly) return
         try {
           const data = await api.save()
-          if (!data?.byteLength) throw Error('编辑器没有返回文件，请保留当前页面。')
+          if (!data?.byteLength) throw Error(tr('编辑器没有返回文件，请保留当前页面。'))
           const bytes = new Uint8Array(data)
           port.postMessage({ kind: 'result', bytes }, [bytes.buffer])
         } catch (error) {

@@ -1,3 +1,6 @@
+import { language } from '../i18n/language.ts'
+import englishOrders from '../../examples/materials/orders.en.csv?raw'
+import { tr } from '../i18n/workspace.ts'
 import { recipeInput } from '../../src/protocol/analysis.ts'
 import { useRef, useState, useEffect, useMemo, useLayoutEffect, type ClipboardEvent } from 'react'
 import type { Resource } from '../../src/protocol/views.ts'
@@ -59,7 +62,7 @@ export function useComposerDraft() {
   function replace(next: Draft) {
     current.current = next
     setDraft(next)
-    if (!storage.update(next)) notice('本页存储空间不足，草稿暂时无法保存。')
+    if (!storage.update(next)) notice(tr('本页存储空间不足，草稿暂时无法保存。'))
   }
   function update(change: Partial<Draft>) {
     notice('')
@@ -104,17 +107,22 @@ export function useComposerDraft() {
   }
   async function choose(which: Example) {
     const original = current.current
-    if (!isBlank(original)) return notice('草稿里已有内容。请先发送或清空，再使用示例。')
+    if (!isBlank(original)) return notice(tr('草稿里已有内容。请先发送或清空，再使用示例。'))
     upload(true)
     try {
-      const sample = which === 'table' ? await client.sample() : undefined
-      if (!focused.current || current.current !== original) return
       const text =
         which === 'table'
-          ? '/表格 华东'
+          ? tr('/表格 华东')
           : which === 'note'
-            ? '/笔记 项目周会\n\n本周进展\n- 已完成第一版交互稿\n\n下周计划\n- 邀请三位同事试用'
-            : '/海报 夏夜音乐会\n周六 19:30 · 湖畔公园'
+            ? tr('/笔记 项目周会\n\n本周进展\n- 已完成第一版交互稿\n\n下周计划\n- 邀请三位同事试用')
+            : tr('/海报 夏夜音乐会\n周六 19:30 · 湖畔公园')
+      const sample =
+        which !== 'table'
+          ? undefined
+          : language() === 'en'
+            ? await client.upload('Orders.csv', new TextEncoder().encode(englishOrders))
+            : await client.sample()
+      if (!focused.current || current.current !== original) return
       update({ ...emptyDraft('workbench'), text, files: sample ? [sample] : [] })
       field.current?.focus()
     } catch (e) {
@@ -148,7 +156,7 @@ export function useComposerDraft() {
     }
     if (data.files.length && !spreadsheet) {
       if (uploading) {
-        notice('正在添加文件，请稍后再粘贴。')
+        notice(tr('正在添加文件，请稍后再粘贴。'))
         return
       }
       e.preventDefault()

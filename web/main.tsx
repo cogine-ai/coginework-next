@@ -1,3 +1,6 @@
+import { startLanguage, useLanguage } from './i18n/language.ts'
+import { LanguageSelect } from './i18n/LanguageSelect.tsx'
+import { tr } from './i18n/workspace.ts'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, MonitorSmartphone, RefreshCw } from 'lucide-react'
@@ -35,24 +38,30 @@ window.addEventListener('cw-theme', applyTheme)
 applyTheme()
 
 function Root() {
+  // Rerender the existing tree on locale changes. Keep the session, editing
+  // state, pending requests and drafts mounted.
+  const { preference } = useLanguage()
   const [session, setSession] = useState<Session>()
   const [status, setStatus] = useState<PairStatus>()
-  const [error, setError] = useState('')
+  const [failure, setFailure] = useState<{ cause: unknown } | 'retrying'>()
+  const error =
+    failure === 'retrying' ? tr('无法联系主机，正在重新连接…') : failure && message(failure.cause)
   const [loading, setLoading] = useState(true)
   const [invite, setInvite] = useState(code)
-  const [label, setLabel] = useState(
-    /iPhone/.test(navigator.userAgent)
+  const [customLabel, setLabel] = useState<string>()
+  const label =
+    customLabel ??
+    (/iPhone/.test(navigator.userAgent)
       ? 'iPhone'
       : /Android/.test(navigator.userAgent)
-        ? 'Android 手机'
-        : '网页浏览器',
-  )
+        ? tr('Android 手机')
+        : tr('网页浏览器'))
   function changed(s: PairStatus) {
     setStatus(s)
     setSession(undefined)
   }
   async function start() {
-    setError('')
+    setFailure(undefined)
     setLoading(true)
     try {
       const { local } = await client.session()
@@ -65,21 +74,8 @@ function Root() {
       }
       const home = await client.home()
       setSession(new Session(home, changed))
-      if (!window.cogine && navigator.serviceWorker && isSecureContext) {
-        void import('./sharing/inbox.ts')
-          .then(async ({ bindInbox }) => {
-            await bindInbox(home.access === 'view' ? '' : scope(home))
-            await navigator.serviceWorker.register('/share-worker.js', {
-              scope: '/receive/',
-              type: 'module',
-            })
-          })
-          .catch(() => {
-            /* Manual attachment and native downloads work without share targets. */
-          })
-      }
     } catch (e) {
-      setError(message(e))
+      setFailure({ cause: e })
     } finally {
       setLoading(false)
     }
@@ -87,6 +83,34 @@ function Root() {
   useEffect(() => {
     void start()
   }, [])
+  useEffect(() => {
+    if (!session || window.cogine || !navigator.serviceWorker || !isSecureContext) return
+    const { home } = session.get()
+    let active = true
+    void import('./sharing/inbox.ts')
+      .then(async ({ bindInbox }) => {
+        if (!active) return
+        await bindInbox(home.access === 'view' ? '' : scope(home))
+        await navigator.serviceWorker.register('/share-worker.js', {
+          scope: '/receive/',
+          type: 'module',
+        })
+      })
+      .catch(() => {
+        /* Manual attachment and native downloads work without share targets. */
+      })
+    return () => {
+      active = false
+    }
+  }, [session])
+  useEffect(() => {
+    if (!session || window.cogine || !navigator.serviceWorker || !isSecureContext) return
+    void import('./sharing/inbox.ts')
+      .then(({ setInboxLanguage }) => setInboxLanguage(preference))
+      .catch(() => {
+        /* Offline pages can still use the browser language. */
+      })
+  }, [session, preference])
   useEffect(() => {
     if (session || (status?.state !== 'pending' && status?.state !== 'paused')) return
     const expected = status.state
@@ -100,7 +124,7 @@ function Root() {
           AbortSignal.any([control.signal, AbortSignal.timeout(25000)]),
         )
         if (control.signal.aborted) return
-        setError('')
+        setFailure(undefined)
         if (s.state === 'active') await start()
         else if (s.state !== expected) {
           setStatus(s)
@@ -108,7 +132,7 @@ function Root() {
         }
       } catch {
         if (control.signal.aborted) return
-        setError('无法联系主机，正在重新连接…')
+        setFailure('retrying')
       }
       // Older hosts answer right away. Bound retries and allow just one request in flight.
       if (!control.signal.aborted)
@@ -129,28 +153,28 @@ function Root() {
         {loading ? (
           <p className="line">
             <Spinner />
-            正在连接工作台…
+            {tr('正在连接工作台…')}
           </p>
         ) : status ? (
           <>
             <MonitorSmartphone className="pair-symbol" size={38} />
             {pending ? (
               <>
-                <h1>请在主机上确认</h1>
-                <p>核对两端显示的数字相同，再允许「{status.device.label}」连接。</p>
+                <h1>{tr('请在主机上确认')}</h1>
+                <p>{tr('核对两端显示的数字相同，再允许「{0}」连接。', status.device.label)}</p>
                 <div className="verification">{status.device.check}</div>
               </>
             ) : status.state === 'paused' ? (
               <>
-                <h1>远程访问已暂停</h1>
-                <p>请在主机上恢复远程访问，此处会自动尝试重连。</p>
+                <h1>{tr('远程访问已暂停')}</h1>
+                <p>{tr('请在主机上恢复远程访问，此处会自动尝试重连。')}</p>
               </>
             ) : (
               <form
                 onSubmit={async (e) => {
                   e.preventDefault()
                   setLoading(true)
-                  setError('')
+                  setFailure(undefined)
                   try {
                     const id = 'cw.install.' + invite
                     const installation = sessionStorage.getItem(id) ?? randomId() + randomId()
@@ -159,23 +183,23 @@ function Root() {
                     sessionStorage.removeItem(id)
                     setStatus({ state: device.state, device })
                   } catch (e) {
-                    setError(message(e))
+                    setFailure({ cause: e })
                   } finally {
                     setLoading(false)
                   }
                 }}
               >
-                <h1>连接到工作台</h1>
+                <h1>{tr('连接到工作台')}</h1>
                 <small className="muted wrap">{location.host}</small>
                 <p>
                   {status.state === 'revoked'
-                    ? '原连接已撤销，请申请新的邀请。'
+                    ? tr('原连接已撤销，请申请新的邀请。')
                     : status.state === 'expired'
-                      ? '配对已过期，请重新扫码。'
-                      : '在主机的「连接设备」中获取一次性邀请码。'}
+                      ? tr('配对已过期，请重新扫码。')
+                      : tr('在主机的「连接设备」中获取一次性邀请码。')}
                 </p>
                 <label className="field">
-                  设备名称
+                  {tr('设备名称')}
                   <input
                     required
                     value={label}
@@ -184,7 +208,7 @@ function Root() {
                   />
                 </label>
                 <label className="field">
-                  邀请码
+                  {tr('邀请码')}
                   <input
                     required
                     autoComplete="off"
@@ -193,20 +217,22 @@ function Root() {
                   />
                 </label>
                 <button className="primary" type="submit">
-                  申请连接 <ArrowRight />
+                  {tr('申请连接 ')}
+                  <ArrowRight />
                 </button>
               </form>
             )}
           </>
         ) : (
           <>
-            <h1>暂时连不上主机</h1>
+            <h1>{tr('暂时连不上主机')}</h1>
             <button className="secondary" onClick={() => void start()}>
               <RefreshCw />
-              重试
+              {tr('重试')}
             </button>
           </>
         )}
+        {!loading && <LanguageSelect />}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -217,4 +243,6 @@ function Root() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Root />)
+void startLanguage().then(() => {
+  createRoot(document.getElementById('root')!).render(<Root />)
+})

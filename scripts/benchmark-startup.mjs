@@ -79,7 +79,7 @@ async function onceThrough(id, dist, index, order) {
     assert.match(cli(entry, root, env, 'help'), /cw serve/)
     row.help = elapsed(started)
     if (browser) {
-      context = await browser.newContext({ viewport: { width: 1280, height: 820 } })
+      context = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 820 } })
     }
     const page = await context?.newPage()
     const before = now()

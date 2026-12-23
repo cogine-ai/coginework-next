@@ -1,3 +1,4 @@
+import { tr } from '../i18n/devices.ts'
 import { useEffect, useState } from 'react'
 import { Share2 } from 'lucide-react'
 import type { Resource } from '../../src/protocol/views.ts'
@@ -16,7 +17,7 @@ export function SendFile({
   name?: string
 }) {
   const archive = projectId && version ? { id: projectId, version } : undefined
-  const label = archive ? '分享工程包' : '分享原件'
+  const label = archive ? tr('分享工程包') : tr('分享原件')
   const [open, show] = useState(false)
   const [data, setData] = useState<File>()
   const [error, warn] = useState('')
@@ -31,12 +32,12 @@ export function SendFile({
     void load
       .then((bytes) => {
         if (!current) return
-        if (!projectId && bytes.byteLength !== file.size) throw Error('下载的文件不完整，请重试。')
+        if (!projectId && bytes.byteLength !== file.size) throw Error(tr('下载的文件不完整，请重试。'))
         const copy = new File([new Uint8Array(bytes)], name, {
           type: projectId ? 'application/zip' : file.mime,
         })
         if (!navigator.canShare({ files: [copy] }))
-          throw Error('此设备无法直接分享这种格式。请先下载原件。')
+          throw Error(tr('此设备无法直接分享这种格式。请先下载原件。'))
         setData(copy)
       })
       .catch((e) => {
@@ -81,12 +82,12 @@ export function SendFile({
           <div className="dialog-body">
             <strong className="ellipsis">{name}</strong>
             <small>
-              {version ? '第 ' + version + ' 版 · ' : ''}
+              {version ? tr('第 {0} 版 · ', version) : ''}
               {archive
-                ? '含素材' + (data ? ' · ' + sizeText(data.size) : '')
+                ? tr('含素材{0}', data ? ' · ' + sizeText(data.size) : '')
                 : sizeText(file.size) + ' · ' + file.hash.slice(0, 10)}
             </small>
-            <p>在系统分享菜单中选择接收方。只会带上这份文件，不会附上工作台地址或对话。</p>
+            <p>{tr('在系统分享菜单中选择接收方。只会带上这份文件，不会附上工作台地址或对话。')}</p>
             {error && <p className="error">{error}</p>}
             <div className="line">
               <a
@@ -94,11 +95,12 @@ export function SendFile({
                 href={archive ? client.bundle(archive.id, archive.version) : client.asset(file.id)}
                 download={name}
               >
-                下载文件
+                {tr('下载文件')}
               </a>
               <span className="push" />
               <button className="primary" disabled={!data || busy} onClick={() => void send()}>
-                {busy || (!error && !data) ? <Spinner /> : <Share2 />}打开系统分享
+                {busy || (!error && !data) ? <Spinner /> : <Share2 />}
+                {tr('打开系统分享')}
               </button>
             </div>
           </div>

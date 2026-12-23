@@ -1,7 +1,9 @@
-import { describe } from '../../src/protocol/analysis.ts'
+import { describe } from '../i18n/tables.ts'
+import { commandName, methodTemplate } from '../i18n/labels.ts'
+import { tr } from '../i18n/workspace.ts'
 import type { Directory } from '../../src/protocol/client.ts'
 import type { Home, Item, Resource } from '../../src/protocol/views.ts'
-import { shortcuts, templates } from '../../src/protocol/shortcuts.ts'
+import { shortcuts, englishCommands, type Shortcut } from '../../src/protocol/shortcuts.ts'
 import type { Draft } from './drafts.ts'
 
 export type Trigger = {
@@ -41,8 +43,8 @@ export function commands(query: string, home: Home, agentId: string) {
   const rows: Option[] = shortcuts.map((name) => ({
     id: name,
     kind: 'command',
-    name: '/' + name,
-    detail: templates[name].hint,
+    name: '/' + commandName(name),
+    detail: methodTemplate(name).hint,
     patch: { methodId: undefined, skill: undefined },
   }))
   for (const m of home.methods) {
@@ -51,7 +53,7 @@ export function commands(query: string, home: Home, agentId: string) {
         id: m.id,
         kind: 'method',
         name: m.name,
-        detail: m.recipe ? '本机复算 · ' + describe(m.recipe) : m.description || '助手方法',
+        detail: m.recipe ? tr('本机复算 · {0}', describe(m.recipe)) : m.description || tr('助手方法'),
         patch: { methodId: m.id, skill: undefined },
       })
   }
@@ -61,11 +63,20 @@ export function commands(query: string, home: Home, agentId: string) {
         id: s.id,
         kind: 'skill',
         name: s.name,
-        detail: '技能 · ' + s.id,
+        detail: tr('技能 · {0}', s.id),
         patch: { methodId: undefined, skill: { id: s.id, version: s.version } },
       })
   }
-  return rows.filter((x) => matches(query, x.name + ' ' + x.id + ' ' + x.detail)).slice(0, 30)
+  return rows
+    .filter((x) =>
+      matches(
+        query,
+        [x.name, x.id, x.detail, x.kind === 'command' ? englishCommands[x.id as Shortcut] : ''].join(
+          ' ',
+        ),
+      ),
+    )
+    .slice(0, 30)
 }
 
 export function mentions(
@@ -79,7 +90,7 @@ export function mentions(
   const known = new Set(draft.files.map((f) => f.id))
   const picked = new Set(draft.files.filter((f) => f.rootId).map((f) => f.rootId + '/' + f.path))
   const label = (f: Resource) =>
-    f.path ? (home.roots.find((r) => r.id === f.rootId)?.name ?? '目录') + ' / ' + f.path : ''
+    f.path ? (home.roots.find((r) => r.id === f.rootId)?.name ?? tr('目录')) + ' / ' + f.path : ''
   function resource(file: Resource, detail: string) {
     if (known.has(file.id) || !matches(query, file.name + ' ' + detail)) return
     known.add(file.id)
@@ -93,9 +104,9 @@ export function mentions(
   }
   for (const file of item?.artifacts ?? []) {
     const current = file.editions.find((e) => e.version === file.version)
-    if (current) resource(current.resource, '工作成果 · 第 ' + current.version + ' 版')
+    if (current) resource(current.resource, tr('工作成果 · 第 {0} 版', current.version))
   }
-  for (const f of item?.resources ?? []) resource(f, '任务原件' + (f.path ? ' · ' + label(f) : ''))
+  for (const f of item?.resources ?? []) resource(f, tr('任务原件{0}', f.path ? ' · ' + label(f) : ''))
   const roots = item?.task.roots ?? draft.roots
   const files: Option[] = []
   for (const entry of directory?.files ?? []) {
@@ -108,11 +119,16 @@ export function mentions(
       kind: 'file',
       name: entry.name,
       entry,
-      detail: '目录 ' + number + ' · ' + (base?.name ?? '') + ' / ' + entry.path,
+      detail: tr('目录 {0} · {1} / {2}', number, base?.name ?? '', entry.path),
     })
   }
   const shown = [...results.slice(0, 12), ...files.slice(0, 15)]
   if (home.access === 'owner' && (!shown.length || directory?.more || files.length > 15))
-    shown.push({ id: 'browse', kind: 'folder', name: '浏览工作目录', detail: '选择位置或查找更多文件' })
+    shown.push({
+      id: 'browse',
+      kind: 'folder',
+      name: tr('浏览工作目录'),
+      detail: tr('选择位置或查找更多文件'),
+    })
   return shown
 }

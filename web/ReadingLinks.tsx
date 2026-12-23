@@ -1,3 +1,4 @@
+import { tr } from './i18n/conversation.ts'
 import { createContext, useMemo, useState, type ReactNode } from 'react'
 import { Search, ArrowUpRight } from 'lucide-react'
 import type { Reading, RowSample } from '../src/protocol/material.ts'
@@ -29,7 +30,7 @@ export function FileReferences({ steps, children }: { steps: Step[]; children: R
           <button
             type="button"
             className="inline-file"
-            aria-label={'打开已查阅的文件 ' + name}
+            aria-label={tr('打开已查阅的文件 {0}', name)}
             title={name + ' · ' + reading.resource.hash.slice(0, 10)}
             onClick={() => tool({ type: 'resource', ...reading, focusId: randomId() })}
           >
@@ -56,8 +57,7 @@ export function SampleRow({ sample }: { sample: RowSample }) {
       <span className="sample-head">
         <Search />
         <span className="ellipsis">
-          原表已定位 · {resource.name}
-          {point.sheet ? ' · ' + point.sheet : ''}
+          {tr('原表已定位 · {0}{1}', resource.name, point.sheet ? ' · ' + point.sheet : '')}
         </span>
         <strong>{point.cell}</strong>
         <ArrowUpRight />
@@ -95,19 +95,19 @@ export function ReadingLinks({ steps, initial }: { steps: Step[]; initial?: Read
     versions.get(resource.name)!.add(resource.id)
   }
   return (
-    <div className="reading-links" aria-label="查阅位置">
+    <div className="reading-links" aria-label={tr('查阅位置')}>
       {locations.slice(0, expanded ? locations.length : 3).map(({ resource, point }, i) => {
         const at =
           point.cell ||
           (point.page
-            ? '第 ' + point.page + ' 页'
+            ? tr('第 {0} 页', point.page)
             : point.range?.unit === 'row'
               ? point.range.complete
-                ? '全表 · ' + point.range.total + ' 行'
-                : '第 ' + (point.offset + 1) + '–' + point.range.end + ' 行'
+                ? tr('全表 · {0} 行', point.range.total)
+                : tr('第 {0}–{1} 行', point.offset + 1, point.range.end)
               : point.range?.unit === 'text' && point.range.complete
-                ? '全文'
-                : '第 ' + (point.offset + 1) + ' 字符')
+                ? tr('全文')
+                : tr('第 {0} 字符', point.offset + 1))
         const label =
           versions.get(resource.name)!.size > 1
             ? (resource.path ?? resource.name) + ' · ' + resource.hash.slice(0, 7)
@@ -116,11 +116,11 @@ export function ReadingLinks({ steps, initial }: { steps: Step[]; initial?: Read
         return (
           <button
             key={i}
-            aria-label={'定位原文 ' + place}
+            aria-label={tr('定位原文 {0}', place)}
             title={[
               resource.path ?? resource.name,
               resource.hash.slice(0, 10),
-              point.query ? '查找「' + point.query + '」' : '',
+              point.query ? tr('查找「{0}」', point.query) : '',
               place,
             ]
               .filter(Boolean)
@@ -133,13 +133,13 @@ export function ReadingLinks({ steps, initial }: { steps: Step[]; initial?: Read
               {point.sheet ? ' · ' + point.sheet : ''}
             </span>
             <strong>{at}</strong>
-            {(point.count ?? 0) > 1 && <small>共 {point.count} 处</small>}
+            {(point.count ?? 0) > 1 && <small>{tr('共 {0} 处', point.count)}</small>}
           </button>
         )
       })}
       {locations.length > 3 && (
         <button onClick={() => expand(!expanded)}>
-          {expanded ? '收起' : '另 ' + (locations.length - 3) + ' 处'}
+          {expanded ? tr('收起') : tr('另 {0} 处', locations.length - 3)}
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { englishCommand } from '../../protocol/shortcuts.ts'
 import { preparingFor } from './prepared.ts'
 import { textDocument, originalLimit } from '../../protocol/text-file.ts'
 import { readResource } from './resources.ts'
@@ -172,8 +173,11 @@ export async function makeAnalysis(
 ) {
   const turn = acceptedTurn(work, job)
   const input = resourceFor(work, turn, source)
-  const data = await tabulate(work.db, input, spec)
-  const name = input.name.replace(/\.[^.]+$/, '').slice(0, 66) + ' · 分组统计.xlsx'
+  const english =
+    turn.outputLanguage === 'en' || (turn.model === 'workbench' && turn.text.trim() === '/analyze')
+  const data = await tabulate(work.db, input, spec, english ? 'en' : 'zh-CN')
+  const name =
+    input.name.replace(/\.[^.]+$/, '').slice(0, 66) + (english ? ' · Summary.xlsx' : ' · 分组统计.xlsx')
   const file = deliver(work, job, turn.revision, {
     name,
     kind: 'analysis',
@@ -195,23 +199,36 @@ export async function makeAnalysis(
     values.map((v) => String(v).replaceAll('|', '\\|').replace(/\s+/g, ' ').slice(0, 100)).join(' | ') +
     ' |'
   return [
-    '已纳入 ' +
-      data.rows +
-      ' / ' +
-      data.available +
-      ' 条记录。' +
-      (data.groups.length > 12 ? '仅列出前 12 组，总计包含全部分组。' : ''),
+    english
+      ? 'Included ' +
+        data.rows +
+        ' of ' +
+        data.available +
+        (data.available === 1 ? ' row.' : ' rows.') +
+        (data.groups.length > 12 ? ' Showing the first 12 groups. Totals include all groups.' : '')
+      : '已纳入 ' +
+        data.rows +
+        ' / ' +
+        data.available +
+        ' 条记录。' +
+        (data.groups.length > 12 ? '仅列出前 12 组，总计包含全部分组。' : ''),
     [
       row(data.labels),
       row(data.labels.map(() => '---')),
       ...data.groups.slice(0, 12).map(row),
       row(data.total),
     ].join('\n'),
-    '已生成「' +
-      file.name +
-      '」，可在 Data 工作表中修改数值后复算。来源 ' +
-      input.hash.slice(0, 10) +
-      '。',
+    english
+      ? 'Created “' +
+        file.name +
+        '”. Edit values on the Data sheet to recalculate. Source: ' +
+        input.hash.slice(0, 10) +
+        '.'
+      : '已生成「' +
+        file.name +
+        '」，可在 Data 工作表中修改数值后复算。来源 ' +
+        input.hash.slice(0, 10) +
+        '。',
   ].join('\n\n')
 }
 
@@ -226,9 +243,11 @@ export async function makeReport(
   const turn = acceptedTurn(work, job)
   const input = resourceFor(work, turn, source)
   const scope = region.trim().replace(/^(ALL|全部地区|所有地区|全部)$/i, '')
-  const data = await report(work.db, input, scope, columns, sheet)
-  const label = scope || '全部地区'
-  const name = label.replace(/[\\/:*?"<>|]/g, '-').slice(0, 30) + '净额汇总.xlsx'
+  const english = englishCommand(turn, '表格')
+  const data = await report(work.db, input, scope, columns, sheet, english ? 'en' : 'zh-CN')
+  const label = scope || (english ? 'All regions' : '全部地区')
+  const name =
+    label.replace(/[\\/:*?"<>|]/g, '-').slice(0, 30) + (english ? ' net orders.xlsx' : '净额汇总.xlsx')
   const { id, hash, mime, size } = input
   const a = deliver(work, job, turn.revision, {
     name,
@@ -241,6 +260,32 @@ export async function makeReport(
   const row = (name: string, g: typeof data.summary) =>
     `| ${name.replaceAll('|', '\\|').replace(/\s+/g, ' ')} | ${display(g.net)} | ${display(g.gross)} | ${display(g.refund)} | ${g.rows} |`
   const groups = data.groups.slice(0, 15).map((g) => row(g.category, g))
+  if (english)
+    return [
+      '**' +
+        label +
+        ' net total: ¥' +
+        display(data.summary.net) +
+        '** across ' +
+        data.summary.rows +
+        ' orders. Fully refunded orders count toward the order count, gross amount and refunds.' +
+        (data.groups.length > 15
+          ? ' Only the first 15 categories are shown. Totals include all categories.'
+          : ''),
+      [
+        '| Category | Net (CNY) | Gross (CNY) | Refund (CNY) | Orders |',
+        '| --- | ---: | ---: | ---: | ---: |',
+        ...groups,
+        row('Total', data.summary),
+      ].join('\n'),
+      'Created “' +
+        a.name +
+        '”. Edit gross amounts and refunds on the Orders sheet to recalculate the totals. Source: ' +
+        (input.path ?? input.name) +
+        ' (' +
+        input.hash.slice(0, 8) +
+        ').',
+    ].join('\n\n')
   return [
     `**${label}净额为 ${display(data.summary.net)} 元**，共 ${data.summary.rows} 条记录。全额退款的订单也计入笔数、原金额和退款。` +
       (data.groups.length > 15 ? '仅列出前 15 组，合计包含全部分组。' : ''),
@@ -339,7 +384,9 @@ export async function writeDocument(
       ]),
     ),
   })
-  const receipt = `已生成「${artifact.name}」第 ${artifact.version} 版，可查看、编辑或下载。`
+  const receipt = englishCommand(turn, '笔记')
+    ? 'Created “' + artifact.name + '” (v' + artifact.version + '). Open it to edit or download.'
+    : `已生成「${artifact.name}」第 ${artifact.version} 版，可查看、编辑或下载。`
   return savedDocument(turn, artifact, receipt)
 }
 
@@ -472,7 +519,9 @@ export function makeText(
     artifactId,
     version,
   })
-  const receipt = `已保存「${artifact.name}」第 ${artifact.version} 版。`
+  const receipt = englishCommand(turn, '笔记')
+    ? 'Saved “' + artifact.name + '” (v' + artifact.version + ').'
+    : `已保存「${artifact.name}」第 ${artifact.version} 版。`
   const proposal = work.current(job)?.originals?.find((t) => t.artifactId === artifact.id)
   if (proposal?.unavailable)
     return (

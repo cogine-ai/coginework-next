@@ -1,3 +1,5 @@
+import { hitLabel as englishHit } from '../../protocol/tables-english.ts'
+import { localGuide } from '../../protocol/builtins.ts'
 import { hitLabel } from '../../protocol/watch.ts'
 import { makePoster, openPoster } from '../files/posters.ts'
 import { createCut } from '../files/cuts.ts'
@@ -6,14 +8,6 @@ import { check } from '../errors.ts'
 import { type Job, type Work, type Completion } from '../work.ts'
 import { readExcerpt } from '../files/excerpts.ts'
 import { makeAnalysis, makeReport, writeDocument } from '../files/actions.ts'
-
-const guide = `当前是**本地工具**模式，文件在这台主机处理。需要对话时，请在输入框下方选择模型。
-
-- 附加表格后，输入 \`/表格 华东\` 按地区汇总，省略地区则汇总全部。
-- 输入 \`/笔记 标题\`，换行写正文，保存为可编辑文档。
-- 输入 \`/海报 标题\`，换行写副标题，可添加 1 至 6 张图片。可直接添加 .cw.json 或 .cw.zip 重新打开。
-- 输入 \`/剪辑 标题\`，按顺序添加短视频或照片，每行写一段字幕。也可直接打开 .cwcut.zip 工程包。
-- 附加文件并输入 \`/阅读\`，查看原文摘录。跟上关键词可定位原文和单元格。`
 
 /** These shortcuts perform deterministic work and never pretend to be a language model. */
 export async function localRun(
@@ -72,12 +66,13 @@ export async function localRun(
     check(arg, 'empty', '请在 /海报 后输入标题')
     reply = makePoster(work, job, arg, lines.join(' '), files)
   } else if (cmd === '/笔记' || cmd === '/note') {
+    const title = arg || (cmd === '/note' ? 'Note' : '笔记')
     check(arg || lines.length, 'empty', '请写下笔记标题和内容')
     reply = await writeDocument(
       work,
       job,
-      /\.(docx|pptx)$/i.test(arg) ? arg : (arg || '笔记').slice(0, 42) + '.md',
-      '# ' + (arg || '笔记').replace(/\.(docx|pptx)$/i, '') + '\n\n' + lines.join('\n'),
+      /\.(docx|pptx)$/i.test(arg) ? arg : title.slice(0, 42) + '.md',
+      '# ' + title.replace(/\.(docx|pptx)$/i, '') + '\n\n' + lines.join('\n'),
     )
   } else if (cmd === '/阅读' || cmd === '/read' || (!text && files.length)) {
     check(files.length, 'empty', '请先添加要阅读的文件')
@@ -85,7 +80,7 @@ export async function localRun(
     const steps: import('../../protocol/views.ts').Step[] = []
     for (const ref of files.slice(0, 5)) {
       const result = await readExcerpt(work, ref, {
-        human: true,
+        human: cmd === '/read' ? 'en' : 'zh-CN',
         query: first.slice(cmd.length).trim() || undefined,
       })
       texts.push(result.text)
@@ -98,13 +93,24 @@ export async function localRun(
           reading: result.reading,
         })
     }
-    if (files.length > 5) texts.push('本次只读取了前 5 份附件，其余请分批阅读。')
+    if (files.length > 5)
+      texts.push(
+        cmd === '/read'
+          ? 'Only the first five attachments were read. Send the rest in another batch.'
+          : '本次只读取了前 5 份附件，其余请分批阅读。',
+      )
     return { status: 'done', reply: texts.join('\n\n---\n\n'), steps }
-  } else if (cmd === '/提醒') {
+  } else if (cmd === '/提醒' || cmd === '/remind') {
     check(arg, 'empty', '请填写提醒内容')
     reply =
-      '**提醒**\n\n' +
-      [arg, ...lines, ...(turn.schedule?.hit ? ['', hitLabel(turn.schedule.hit)] : [])].join('\n')
-  } else reply = guide
+      (cmd === '/remind' ? '**Reminder**\n\n' : '**提醒**\n\n') +
+      [
+        arg,
+        ...lines,
+        ...(turn.schedule?.hit
+          ? ['', (cmd === '/remind' ? englishHit : hitLabel)(turn.schedule.hit)]
+          : []),
+      ].join('\n')
+  } else reply = localGuide
   return { status: 'done', reply }
 }
