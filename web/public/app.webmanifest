@@ -1,0 +1,58 @@
+{
+  "name": "CogineWork",
+  "short_name": "CogineWork",
+  "lang": "zh-CN",
+  "start_url": "/receive/",
+  "display": "standalone",
+  "theme_color": "#f6f7f9",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "scope": "/",
+  "share_target": {
+    "action": "/receive/",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "image/*",
+            "video/*",
+            "text/*",
+            "application/pdf",
+            ".pdf",
+            ".txt",
+            ".md",
+            ".csv",
+            ".json",
+            ".tsv",
+            ".pptx",
+            ".docx",
+            ".xlsx"
+          ]
+        }
+      ]
+    }
+  }
+}

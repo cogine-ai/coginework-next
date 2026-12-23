@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 346" width="1440" height="346" role="img" aria-labelledby="title desc">
+  <title id="title">CogineWork Next</title>
+  <desc id="desc">A local-first workspace for AI agents. A spreadsheet, a draft and a checked document in an open orange folder, connected to a phone and a terminal.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".4"><stop stop-color="#fffaf2"/><stop offset="1" stop-color="#f7efe0"/></linearGradient>
+    <linearGradient id="front" x2=".2" y2="1"><stop stop-color="#ff9966"/><stop offset="1" stop-color="#f26b40"/></linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#b89e83"/></pattern>
+    <pattern id="hatch" width="6" height="6" patternTransform="rotate(32)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#ae452c" stroke-width="2"/></pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".31" stop-color="white"/></linearGradient>
+    <mask id="field"><rect width="760" height="346" x="680" fill="url(#fade)"/></mask>
+    <g id="mark" stroke-width="10" fill="none" stroke-linecap="round">
+      <path d="M28 85A42 42 0 0 1 51 27" stroke="#202832"/>
+      <path d="M81 27A42 42 0 0 1 108 69" stroke="#df6338"/>
+      <path d="M95 96A42 42 0 0 1 39 98" stroke="#98a1aa"/>
+      <circle cx="66" cy="66" r="15" stroke="#202832"/>
+      <circle cx="66" cy="24" r="10" fill="#e66539"/>
+      <circle cx="105" cy="83" r="10" fill="#c95230"/>
+      <circle cx="29" cy="85" r="10" fill="#8a929b"/>
+    </g>
+    <g id="spark"><path d="M0-11Q1-1 10 0Q1 1 0 11Q-1 1-10 0Q-1-1 0-11Z"/></g>
+  </defs>
+  <rect width="1440" height="346" fill="url(#paper)" rx="22"/>
+  <rect x="688" y="1" width="747" height="343" fill="url(#dots)" mask="url(#field)" opacity=".49"/>
+  <g id="type" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <use href="#mark" transform="translate(58 77) scale(.92)"/>
+    <text x="184" y="166" fill="#202832" font-size="86" font-weight="730" letter-spacing="-3.1" textLength="438" lengthAdjust="spacingAndGlyphs">CogineWork</text>
+    <text x="643" y="166" fill="#d5532e" font-size="86" font-weight="450" letter-spacing="-2.5" textLength="162" lengthAdjust="spacingAndGlyphs">Next</text>
+    <text x="77" y="235" font-weight="400" font-size="37" letter-spacing="-.9" fill="#46505a" textLength="555" lengthAdjust="spacingAndGlyphs">A local-first workspace for AI agents</text>
+  </g>
+  <g id="art" stroke="#27303a" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.3">
+    <g fill="none" stroke-width="2.6">
+      <path d="M883 88H961Q979 88 979 106V127Q979 140 997 140H1040M1275 183H1310Q1338 183 1338 155V118M1015 240H936Q911 240 911 218V200" stroke="#55626d" stroke-dasharray="5 9"/>
+      <path d="M1251 223H1291Q1309 223 1309 241V268Q1309 287 1328 287H1360" stroke="#df6742"/>
+      <circle cx="1365" cy="287" r="6" fill="#ffd36b" stroke="#27303a"/>
+    </g>
+    <g transform="translate(869 61) rotate(-7 42 30)">
+      <rect x="0" y="5" width="88" height="63" rx="12" fill="#27303a"/>
+      <rect width="88" height="61" rx="12" fill="#fffdf6"/>
+      <path d="M18 19L32 30 18 41M43 41H62" stroke-width="5" fill="none"/>
+    </g>
+    <g transform="translate(1303 39) rotate(9 30 46)">
+      <rect x="0" y="4" width="62" height="98" rx="13" fill="#27303a"/>
+      <rect width="62" height="98" rx="13" fill="#fffcf4"/>
+      <path d="M22 8H40M24 89H38"/>
+      <rect x="9" y="19" width="44" height="58" rx="4" stroke-width="2" fill="#bcdad1"/>
+      <path d="M19 48L27 57 44 38" stroke-width="4.5" fill="none"/>
+    </g>
+    <g transform="rotate(-6 1130 180)">
+      <path d="M991 118Q990 104 1005 104H1078L1101 120H1249Q1265 120 1265 135L1262 273Q1262 292 1246 292H1017Q1001 292 1000 276Z" fill="#233240" stroke-width="5"/>
+      <path d="M985 111Q984 98 999 98H1073L1094 114H1243Q1258 114 1258 129L1255 267Q1255 285 1238 285H1010Q996 285 995 269Z" fill="#ef6938"/>
+      <path d="M993 123H1251V265H1006Z" fill="url(#hatch)" stroke="none" opacity=".58"/>
+      <g transform="translate(1003 65) rotate(-8 61 99)">
+        <rect width="133" height="169" rx="12" fill="#b5d9cc"/>
+        <rect x="17" y="18" width="99" height="22" rx="3" fill="#548878"/>
+        <path d="M17 56H116M17 77H116M17 98H116M48 42V120M84 42V120" fill="none" stroke-width="2.5"/>
+      </g>
+      <g transform="translate(1098 47) rotate(4 65 104)">
+        <path d="M13 0H109L148 38V176Q148 188 136 188H12Q0 188 0 176V13Q0 0 13 0Z" fill="#fffef9"/>
+        <path d="M109 0V29Q109 38 118 38H148" fill="#f4e0c9"/>
+        <path d="M22 32H79M22 57H122M22 76H122M22 95H91" fill="none" stroke-width="4"/>
+      </g>
+      <path d="M1007 286Q994 286 993 271L982 157Q981 143 997 143H1091Q1102 143 1108 150L1122 165H1262Q1279 165 1276 181L1258 273Q1256 286 1240 286Z" fill="url(#front)"/>
+      <path d="M1005 157H1084M1133 176H1241" stroke="#ffd8b5" fill="none" stroke-width="3"/>
+      <path d="M1017 250H1077M1017 265H1056" stroke-width="4"/>
+      <g transform="translate(1202 226)">
+        <circle r="39" cy="4" fill="#27303a"/>
+        <circle r="39" fill="#ffda7a"/>
+        <path d="M-17 0L-5 12 18-13" fill="none" stroke-width="6"/>
+      </g>
+    </g>
+    <g transform="translate(914 206) rotate(-10)">
+      <path d="M-19 24Q-39 6-20-11L13-39Q30-52 43-38T40-11L6 18Q-3 26-12 17T-10 0L18-24" stroke-width="7" fill="none" stroke="#385a78"/>
+    </g>
+    <g stroke="none" fill="#e76338">
+      <use href="#spark" transform="translate(954 289) scale(1.3)"/>
+      <use href="#spark" transform="translate(1282 76) scale(.98)"/>
+      <use href="#spark" transform="translate(1061 31) scale(.7)"/>
+    </g>
+  </g>
+</svg>

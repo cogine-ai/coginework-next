@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "分拣交接",
+  "revision": 1,
+  "description": "按取货点复算已确认的净箱数，交给下一班复核。",
+  "recipe": {
+    "groupBy": ["取货点"],
+    "filters": [{ "column": "状态", "op": "eq", "value": "确认" }],
+    "metrics": [{ "column": "箱数", "op": "sum", "subtract": "破损" }]
+  },
+  "requires": [
+    { "source": "builtin", "id": "analyze_table", "purpose": "按取货点汇总表格" },
+    { "source": "mcp", "id": "dispatch", "purpose": "如需外部查询，可由接收者另行接入", "tools": ["list_hubs"], "optional": true }
+  ],
+  "material": "crates.csv",
+  "verify": {
+    "file": "xlsx",
+    "table": [
+      ["取货点", "记录数", "合计（箱数 − 破损）"],
+      ["松桥", "2", "14"],
+      ["溪口", "1", "0"],
+      ["东坡", "1", "7"],
+      ["全部记录", "4", "21"]
+    ]
+  }
+}

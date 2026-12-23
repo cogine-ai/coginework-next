@@ -1,0 +1,16 @@
+node_modules/
+dist/
+release/
+coverage/
+.cache/
+.ruff_cache/
+.cw/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+*.tsbuildinfo
+playwright-report/
+test-results/
+artifacts/

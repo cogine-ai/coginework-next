@@ -1,0 +1,279 @@
+@container desk (max-width:690px) {
+  .example {
+    flex-direction: column;
+    padding: 10px;
+    gap: 4px;
+    text-align: center;
+  }
+  .example > svg:first-child {
+    width: 63px;
+  }
+  .example small {
+    font-size: 11px;
+  }
+  .subagent {
+    display: none;
+  }
+  .composer-tools .tool-btn {
+    padding: 0 7px;
+  }
+  .composer-tools .tool-btn span,
+  .composer-tools .tool-btn .lucide:last-child:not(:first-child) {
+    display: none;
+  }
+}
+@container desk (max-width:520px) {
+  .composer-tools {
+    gap: 3px;
+  }
+  .composer-tools .select-line {
+    padding: 0 4px;
+    max-width: min(42%, 165px);
+    font-size: 12px;
+    gap: 2px;
+  }
+  .composer-tools .tool-btn {
+    padding: 0 5px;
+  }
+  .composer-tools .add-file {
+    width: 30px;
+    height: 30px;
+  }
+  .composer-tools .send-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .composer > textarea {
+    font-size: 16px;
+  }
+  .launch-title {
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .launch-title h1 {
+    font-size: 26px;
+  }
+  .launch-title .mark {
+    width: 34px;
+    height: 34px;
+  }
+  .launch .composer,
+  .composer {
+    padding: 12px 11px 10px;
+    border-radius: 19px;
+  }
+  .launch .composer > textarea {
+    min-height: 88px;
+  }
+  .examples {
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .example {
+    padding: 10px 4px 13px;
+    font-size: 13px;
+  }
+  .example small,
+  .example-open {
+    display: none;
+  }
+  .example > svg:first-child {
+    width: min(95%, 62px);
+  }
+  .assistant-head {
+    gap: 7px;
+  }
+  .answer {
+    padding-left: 0;
+  }
+  .user-bubble {
+    max-width: 90%;
+  }
+  .result-file {
+    min-width: 0;
+    width: 100%;
+  }
+  .bar {
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: 4px;
+  }
+  .task-title {
+    padding-left: 0;
+  }
+  .bar .agent-select {
+    padding: 0 5px;
+  }
+  .connect-shortcut {
+    width: 32px;
+    padding: 0;
+  }
+  .connect-shortcut span {
+    display: none;
+  }
+  .response-tools small {
+    display: none;
+  }
+  .queue {
+    padding: 6px 9px;
+  }
+  .queue-row {
+    gap: 3px;
+  }
+}
+@media (max-width: 1150px) {
+  :root {
+    --nav: 218px;
+    --gutter: 20px;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --bar: 54px;
+    --gutter: 15px;
+  }
+  .shell {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .sidebar,
+  .inspector,
+  .shade {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+  }
+  .shade {
+    background: #151a2836;
+    width: 100%;
+  }
+  .sidebar {
+    width: min(304px, 85vw);
+    padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
+    box-shadow: var(--floating);
+    animation: from-left 0.18s ease-out;
+  }
+  .inspector {
+    width: auto;
+    max-width: 100%;
+    border: none;
+    animation: from-right 0.18s ease-out;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+  .nav-actions kbd {
+    display: none;
+  }
+  .nav-actions button,
+  .nav-footer button {
+    height: 41px;
+  }
+  .nav-task {
+    font-size: 14px;
+    height: 39px;
+  }
+  .nav-row .row-actions {
+    display: flex;
+  }
+  .nav-task {
+    padding-right: 33px;
+  }
+  .nav-task time {
+    display: none;
+  }
+  .composer-dock {
+    padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .composer > textarea {
+    min-height: 34px;
+    max-height: 22dvh;
+  }
+  .composer-hint {
+    min-height: 0;
+    text-align: center;
+  }
+  .launch {
+    padding-bottom: clamp(30px, 16dvh, 170px);
+  }
+  .thread-scroll {
+    padding-top: 10px;
+  }
+  .dialog-inner {
+    padding: 0 16px 20px;
+    gap: 12px;
+  }
+  dialog {
+    max-height: 88dvh;
+  }
+  .menu button {
+    min-height: 40px;
+  }
+  input,
+  textarea,
+  select,
+  .field > :is(input, textarea, select),
+  .canvas-fields input,
+  .add-note input {
+    font-size: 16px;
+  }
+  .text-editor {
+    font-size: 16px;
+  }
+  .doc-scroll {
+    padding: 12px 14px 30px;
+  }
+  .add-note {
+    padding: 9px 14px;
+  }
+  .sheet th,
+  .sheet td {
+    padding: 6px 8px;
+  }
+}
+@media (max-height: 565px) {
+  .launch {
+    padding: 10px var(--gutter) 18px;
+  }
+  .launch-title {
+    display: none;
+  }
+  .launch .composer > textarea {
+    min-height: 50px;
+  }
+  .composer-hint {
+    min-height: 0;
+  }
+  .thread-scroll {
+    padding-top: 4px;
+  }
+  .queue {
+    max-height: 18dvh;
+  }
+  .attachments {
+    max-height: 16dvh;
+  }
+  .doc-detail {
+    margin: 1px 0 3px;
+  }
+}
+@keyframes from-left {
+  from {
+    transform: translateX(-30px);
+    opacity: 0.5;
+  }
+}
+@keyframes from-right {
+  from {
+    transform: translateX(30px);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

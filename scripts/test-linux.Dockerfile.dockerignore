@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!scripts/
+!scripts/test-desktop.mjs
+!scripts/check-static.mjs
+!scripts/check-clients.mjs
+!test/
+!test/fixtures/
+!test/fixtures/receipt.ts
+!test/fixtures/form.ts

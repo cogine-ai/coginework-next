@@ -1,0 +1,18 @@
+services:
+  work:
+    build: .
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:${CW_FORWARD_PORT:-4748}:4748"
+    volumes:
+      - work:/data
+    environment:
+      CW_CONNECT_URL: "${CW_CONNECT_URL:-http://127.0.0.1:4748}"
+      CW_MODEL: "${CW_MODEL:-}"
+      CW_BASE_URL: "${CW_BASE_URL:-}"
+      CW_API_KEY: "${CW_API_KEY:-}"
+      CW_VISION: "${CW_VISION:-0}"
+volumes:
+  work:

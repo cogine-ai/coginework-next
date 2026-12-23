@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "CogineWork 网页摘录",
+  "version": "0.1.0",
+  "description": "在当前网页选取文字或表格，核对后加入本机工作台草稿。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "externally_connectable": { "matches": ["http://127.0.0.1/*"] },
+  "icons": { "128": "icon.png" },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "摘录到 CogineWork" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+W" } } }
+}

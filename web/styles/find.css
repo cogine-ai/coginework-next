@@ -1,0 +1,196 @@
+.material-find {
+  padding: 2px 15px 10px;
+  font-size: 12px;
+  color: var(--secondary);
+  min-width: 0;
+}
+.find-controls,
+.find-controls label,
+.hit-context,
+.cell-info {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.find-controls {
+  gap: 2px;
+}
+.find-controls > label {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 0 8px;
+  margin-right: 4px;
+  background: var(--paper);
+}
+.find-controls > label:focus-within {
+  border-color: var(--green);
+}
+.find-controls input {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  height: 35px;
+  font-size: 14px;
+  padding: 0 1px;
+  background: transparent;
+  border: 0;
+}
+.find-controls input:focus {
+  box-shadow: none;
+  outline: none;
+}
+.find-controls [role='status'] {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.find-controls svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.material-find small,
+.material-find [role='alert'] {
+  display: block;
+  color: var(--muted);
+  margin: 6px 3px 0;
+  font-size: 12px;
+}
+.material-find [role='alert'] {
+  color: var(--red);
+}
+.hit-context {
+  margin: 6px 0 0;
+  gap: 0;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.hit-context > :first-child,
+.open-address,
+.cell-info strong {
+  margin-right: 7px;
+  color: var(--green);
+  background: var(--mint);
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-weight: 550;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.open-address {
+  margin-top: 6px;
+}
+.hit-context .hit-before {
+  min-width: 0;
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hit-context mark {
+  max-width: 55%;
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.document mark,
+.cell-content mark {
+  color: var(--ink);
+  background: color-mix(in srgb, #ffc043 50%, var(--paper));
+  padding: 1px 0;
+  border-radius: 2px;
+}
+.cell-info {
+  font-size: 13px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.cell-info strong {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.cell-content {
+  min-height: 40px;
+  max-height: 54dvh;
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: var(--rail);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  font: inherit;
+  line-height: 1.8;
+}
+.sheet td.selected-hit,
+.sheet tr:hover td.selected-hit {
+  background: var(--soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.cell-more {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 232px;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+.cell-more svg {
+  width: 14px;
+  height: 14px;
+  color: var(--green);
+  flex: none;
+}
+@media (max-width: 720px) {
+  .find-controls input {
+    font-size: 16px;
+  }
+  .material-find {
+    padding: 2px 12px 8px;
+  }
+}
+.doc-scroll:has(.long-sheet) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.long-sheet {
+  flex: 1 1 auto;
+  min-height: 135px;
+  scroll-padding-top: 44px;
+}
+.long-sheet tr.head > *,
+.long-sheet thead th {
+  position: sticky;
+  background: var(--mint);
+  color: var(--green);
+  top: 0;
+  z-index: 1;
+  font-weight: 550;
+  font-size: 13px;
+  padding: 7px 10px;
+  text-align: left;
+  box-shadow: inset 0 -1px var(--line);
+}
+.long-sheet thead th:not(:first-child) {
+  left: auto;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.long-sheet tr.head th,
+.long-sheet thead th:first-child {
+  z-index: 2;
+}
+.long-sheet tr[data-current] > * {
+  background: var(--soft);
+}
+.long-sheet tr[data-current] th {
+  color: var(--accent);
+  font-weight: 550;
+}
