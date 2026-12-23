@@ -12,7 +12,7 @@
 
 ## Run from source
 
-Download and extract the [v0.2.0 source release](https://github.com/cogine-ai/coginework-next/releases/tag/v0.2.0) or clone the repository. We recommend [Node.js](https://nodejs.org/) **24.24.0** with its bundled npm. The first install needs network access. The workbook example runs locally without a model, API key or cloud account.
+Download and extract the [v0.2.1 source release](https://github.com/cogine-ai/coginework-next/releases/tag/v0.2.1) or clone the repository. We recommend [Node.js](https://nodejs.org/) **24.24.0** with its bundled npm. The first install needs network access. The workbook example runs locally without a model, API key or cloud account.
 
 To clone the repository, run these commands.
 

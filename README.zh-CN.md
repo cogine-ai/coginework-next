@@ -12,7 +12,7 @@
 
 ## 从源码开始
 
-下载并解压 [v0.2.0 源码包](https://github.com/cogine-ai/coginework-next/releases/tag/v0.2.0)，或克隆仓库，然后进入含 `package.json` 的目录。推荐 [Node.js](https://nodejs.org/) **24.24.0** 和随附的 npm。首次安装需要网络，试用下面的本地示例无需模型、API 密钥或云端账号。
+下载并解压 [v0.2.1 源码包](https://github.com/cogine-ai/coginework-next/releases/tag/v0.2.1)，或克隆仓库，然后进入含 `package.json` 的目录。推荐 [Node.js](https://nodejs.org/) **24.24.0** 和随附的 npm。首次安装需要网络，试用下面的本地示例无需模型、API 密钥或云端账号。
 
 ```sh
 npm ci --ignore-scripts

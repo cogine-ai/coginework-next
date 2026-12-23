@@ -1,5 +1,15 @@
 # Changelog · 版本记录
 
+## 0.2.1
+
+**Dependency fix** · [ICNS advisory](https://github.com/advisories/GHSA-w3rx-r6r6-pgpr) · [JXL and HEIF advisory](https://github.com/advisories/GHSA-5p2g-fcmc-qvqq)
+
+- PptxGenJS 4.0.1 now shares the host’s `image-size` 2.4.0. This removes the affected 1.2.1 copy from the runtime dependency tree. Run `npm ci --ignore-scripts` and `npm run build` after updating the source.
+
+**依赖修复**
+
+- PptxGenJS 4.0.1 与主机共用 `image-size` 2.4.0，移除了受上述两条公告影响的 1.2.1 副本。更新源码后请重新执行 `npm ci --ignore-scripts` 和 `npm run build`。
+
 ## 0.2.0
 
 **English and Simplified Chinese** · [Choose a language](docs/guide.md#choose-a-language) · [切换语言](docs/start.md#切换语言)

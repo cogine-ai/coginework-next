@@ -35,6 +35,13 @@ test('source release metadata and the unmodified Apache-2.0 text agree', () => {
   }
 })
 
+test('PowerPoint exports share the host image-size dependency', () => {
+  // Updating an npm override alone can leave a stale nested copy in the lockfile.
+  const { packages } = JSON.parse(read('package-lock.json'))
+  assert.equal(packages['node_modules/image-size'].version, packages[''].dependencies['image-size'])
+  assert.equal(packages['node_modules/pptxgenjs/node_modules/image-size'], undefined)
+})
+
 test('local links, screenshot paths and section references in the guides resolve', () => {
   const sections = new Map<string, Set<string>>()
   const links: [string, string][] = []
