@@ -108,6 +108,39 @@ test('a phone chooses a different language before pairing and keeps the invitati
 
 test.describe('English workspace', () => {
   test.use({ locale: 'en-US' })
+  test('an immediate selection after command completion survives the next frame', async ({
+    page: p,
+    space,
+  }) => {
+    await p.goto(space.host.url)
+    const input = p.getByLabel('Instructions', { exact: true })
+    await input.click()
+    await input.fill('/not')
+    await expect(p.getByText('/note', { exact: true })).toBeVisible()
+    // Select the new value as soon as the menu closes. A delayed caret reset
+    // can otherwise undo Select All before the next keystroke arrives.
+    await input.evaluate((element) => {
+      const field = element as HTMLTextAreaElement
+      const observer = new MutationObserver(() => {
+        if (field.hasAttribute('aria-controls')) return
+        observer.disconnect()
+        field.select()
+      })
+      observer.observe(field, { attributes: true, attributeFilter: ['aria-controls'] })
+    })
+    await input.press('Enter')
+    await expect(input).toHaveValue('/note ')
+    const selection = await input.evaluate(async (element) => {
+      await new Promise(requestAnimationFrame)
+      const field = element as HTMLTextAreaElement
+      return field.value.slice(field.selectionStart, field.selectionEnd)
+    })
+    expect(selection).toBe('/note ')
+    await input.press('Backspace')
+    await expect(input).toHaveValue('')
+    await expect(p.locator('.example.note')).toBeVisible()
+  })
+
   test('launch, command completion, example and history are localized without translating user text', async ({
     page: p,
     space,

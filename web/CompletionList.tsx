@@ -1,5 +1,5 @@
 import { tr } from './i18n/workspace.ts'
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { BookMarked, FileText, FolderOpen, Layers3, Paperclip, Slash } from 'lucide-react'
 import type { Directory } from '../src/protocol/client.ts'
 import type { Draft } from './state/drafts.ts'
@@ -56,7 +56,19 @@ export function useCompletions({ field, current, update, notice, browse, disable
   const [index, select] = useState(0)
   const [loading, mark] = useState(false)
   const navigation = useRef(false)
+  const caret = useRef<{ text: string; offset: number } | undefined>(undefined)
   const draft = current.current
+  // Position the caret in the commit that inserts the completion. Waiting
+  // until the next frame can overwrite a newer selection or steal focus.
+  useLayoutEffect(() => {
+    const next = caret.current
+    if (!next) return
+    caret.current = undefined
+    const input = field.current
+    if (!input || input.value !== next.text) return
+    input.focus()
+    input.setSelectionRange(next.offset, next.offset)
+  }, [field, draft.text, typed])
   const trigger = !disabled && typed?.text === draft.text ? typed : undefined
   const { pending, value } = useFiles(trigger, owner ? (item?.task.roots ?? draft.roots) : [])
   const rows = !trigger
@@ -100,13 +112,10 @@ export function useCompletions({ field, current, update, notice, browse, disable
       const head =
         draft.text.slice(0, trigger.start) + (option.kind === 'command' ? option.name + ' ' : '')
       const text = head + draft.text.slice(trigger.end)
+      if (option.kind !== 'folder') caret.current = { text, offset: head.length }
       update({ ...option.patch, text, ...(file ? { files: [...draft.files, file] } : {}) })
       close()
       if (option.kind === 'folder') return browse()
-      requestAnimationFrame(() => {
-        field.current?.focus()
-        field.current?.setSelectionRange(head.length, head.length)
-      })
     } catch (e) {
       notice(message(e))
     } finally {
