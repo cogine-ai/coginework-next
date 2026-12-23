@@ -1750,8 +1750,12 @@
 
 /* Keep the program name, arguments and both approval buttons visible together. */
 @media (max-width: 600px) {
+  .question:has(.program-source) {
+    gap: 8px;
+    padding: 12px 14px;
+  }
   .program-source pre.plain {
-    max-height: clamp(104px, 26dvh, 240px);
+    max-height: clamp(104px, 20dvh, 240px);
   }
 }
 
