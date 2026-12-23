@@ -12,7 +12,7 @@
 
 ## 从源码开始
 
-要使用双语界面，请克隆仓库并进入含 `package.json` 的目录。[v0.1.0 源码版](https://github.com/cogine-ai/coginework-next/releases/tag/v0.1.0) 仍使用原来的中文界面。推荐 [Node.js](https://nodejs.org/) **24.24.0** 和随附的 npm。首次安装需要网络，试用下面的本地示例无需模型、API 密钥或云端账号。
+下载并解压 [v0.2.0 源码包](https://github.com/cogine-ai/coginework-next/releases/tag/v0.2.0)，或克隆仓库，然后进入含 `package.json` 的目录。推荐 [Node.js](https://nodejs.org/) **24.24.0** 和随附的 npm。首次安装需要网络，试用下面的本地示例无需模型、API 密钥或云端账号。
 
 ```sh
 npm ci --ignore-scripts

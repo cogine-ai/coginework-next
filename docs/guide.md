@@ -12,6 +12,8 @@ The desktop app follows the operating system. The web app, including a paired ph
 - A language switch keeps your drafts and edits open. Your files, messages, assistant instructions and model replies stay as written. To request replies in English, ask in the message or edit the assistant’s instructions.
 - Both sets of local commands work in either language. Try `/report East` with [orders.en.csv](../examples/materials/orders.en.csv), or `/表格 华东` with [orders.csv](../examples/materials/orders.csv). The command determines the workbook language. Filters match the actual values in the source file.
 
+![The English workspace with local examples for a table, notes and a poster.](assets/workspace-en.png)
+
 ## Your first file
 
 Follow [Run from source](../README.md#run-from-source). Leave the host running. Open a second terminal in the same directory. If you set `CW_HOME`, use the same value in both terminals.

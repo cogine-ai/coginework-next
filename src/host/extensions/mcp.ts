@@ -1,3 +1,4 @@
+import { releaseVersion } from '../version.ts'
 import { observe, receiptState } from './observations.ts'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { z } from 'zod'
@@ -108,7 +109,7 @@ export class ConnectorPool {
     if (config.transport === 'http' && (config.tokenEnv || config.temporary))
       check(auth, 'missing_key', '请先在扩展设置中提供连接器凭据')
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
-    const client = new Client({ name: 'coginework-next', version: '0.1.0' })
+    const client = new Client({ name: 'coginework-next', version: releaseVersion })
     const transport =
       config.transport === 'http'
         ? new (

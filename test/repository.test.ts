@@ -4,6 +4,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 import test from 'node:test'
 import { marked } from 'marked'
+import { releaseVersion } from '../src/host/version.ts'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 
@@ -14,6 +15,8 @@ test('source release metadata and the unmodified Apache-2.0 text agree', () => {
   assert.equal(lock.packages[''].license, pkg.license)
   assert.equal(lock.packages[''].version, pkg.version)
   assert.equal(lock.version, pkg.version)
+  assert.equal(releaseVersion, pkg.version)
+  assert.equal(JSON.parse(read('browser/manifest.json')).version, pkg.version)
   // https://www.apache.org/licenses/LICENSE-2.0.txt
   assert.equal(
     createHash('sha256').update(read('LICENSE')).digest('hex'),

@@ -1,3 +1,4 @@
+import { releaseVersion } from './version.ts'
 import { watch, watchLabel } from '../protocol/watch.ts'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -18,7 +19,7 @@ const review = z
     'Require a second, read-only model pass against original sources retrieved in this turn. Missing or insufficient evidence leaves the turn unverified.',
   )
 export function taskServer(client: TaskClient) {
-  const server = new McpServer({ name: 'coginework', version: '0.1.0' })
+  const server = new McpServer({ name: 'coginework', version: releaseVersion })
   server.registerTool(
     'preview_watch',
     {

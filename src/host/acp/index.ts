@@ -1,3 +1,4 @@
+import { releaseVersion } from '../version.ts'
 import { normalize } from 'node:path'
 import { Readable, Writable } from 'node:stream'
 import {
@@ -44,7 +45,7 @@ export function editorAgent(tasks: TaskClient, settings: Settings) {
     capabilities = params.clientCapabilities ?? {}
     return {
       protocolVersion: PROTOCOL_VERSION,
-      agentInfo: { name: 'coginework', title: 'CogineWork Next', version: '0.1.0' },
+      agentInfo: { name: 'coginework', title: 'CogineWork Next', version: releaseVersion },
       authMethods: [],
       agentCapabilities: {
         loadSession: true,

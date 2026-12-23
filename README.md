@@ -12,7 +12,9 @@
 
 ## Run from source
 
-Clone the repository for the bilingual interface. The [v0.1.0 source release](https://github.com/cogine-ai/coginework-next/releases/tag/v0.1.0) has the earlier Chinese interface. We recommend [Node.js](https://nodejs.org/) **24.24.0** with its bundled npm. The first install needs network access. The workbook example runs locally without a model, API key or cloud account.
+Download and extract the [v0.2.0 source release](https://github.com/cogine-ai/coginework-next/releases/tag/v0.2.0) or clone the repository. We recommend [Node.js](https://nodejs.org/) **24.24.0** with its bundled npm. The first install needs network access. The workbook example runs locally without a model, API key or cloud account.
+
+To clone the repository, run these commands.
 
 ```sh
 git clone https://github.com/cogine-ai/coginework-next.git
@@ -29,7 +31,7 @@ npm start
 
 Open [127.0.0.1:4747](http://127.0.0.1:4747/). If the port is busy, run `npm start -- --port 0` and use the printed address. Stop with Ctrl+C. To try a separate workspace, set `CW_HOME` to an empty directory before starting. The default is `~/.coginework-next`.
 
-The app follows your system or browser language. Chinese locales use Simplified Chinese. Other locales use English. Choose **Settings → Language** to override it on this device. You can also choose a language before pairing a phone. [Language and local commands](docs/guide.md#choose-a-language)
+The app follows your system or browser language. Chinese locales use Simplified Chinese. Other locales use English. Choose **Settings → Language** to override it on this device. You can also choose a language before pairing a phone. [View the English workspace](docs/assets/workspace-en.png) · [Language and local commands](docs/guide.md#choose-a-language)
 
 For a first result in English, choose **Analyze a table** and click **Send**. Open the Excel file in the reply. The four East orders total **¥2,350** after refunds, including a fully refunded order. [Try a note or poster](docs/guide.md#your-first-file)
 
